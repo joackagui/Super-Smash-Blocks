@@ -1,44 +1,122 @@
+using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Smash-style fight camera.
+/// Frames every living fighter inside a padded box, then moves the camera
+/// closer or further away (a dolly) instead of changing the field of view,
+/// so the image never gets the fisheye look of a very wide FOV.
+/// Fighters that fly far outside the stage stop pulling the camera along;
+/// the OffscreenFighterIndicator shows them in a bubble instead.
+/// </summary>
+[RequireComponent(typeof(Camera))]
 public class CameraController : MonoBehaviour
 {
     [Header("Targets")]
     [SerializeField] private string characterTag = "Character";
-    private Character[] characters;
+    [Tooltip("How often (seconds) the camera looks for new fighters in the scene.")]
+    [SerializeField] private float refreshRate = 1f;
+    [Tooltip("Approximate fighter height, so heads are framed and not only feet.")]
+    [SerializeField] private float fighterHeight = 2f;
 
-    [Header("Follow Settings")]
-    [SerializeField] private float followSpeed = 5f;
+    [Header("Lens")]
+    [Tooltip("Field of view during the fight. Lower = flatter, more 2D look.")]
+    [SerializeField] private float gameplayFieldOfView = 35f;
+    [Tooltip("Tilt the camera down a little (degrees), like Smash does.")]
+    [SerializeField] private float pitch = 6f;
 
-    [Header("Zoom Settings")]
-    [SerializeField] private float baseFOV = 60f;
-    [SerializeField] private float minFOVPercent = 0.75f;
-    [SerializeField] private float maxFOVPercent = 2.0f;
-    [SerializeField] private float zoomSpeed = 3f;
-    [SerializeField] private float zoomDistanceMin = 3f;
-    [SerializeField] private float zoomDistanceMax = 20f;
+    [Header("Framing")]
+    [Tooltip("Empty space kept around the fighters, in world units (x = left/right, y = top/bottom).")]
+    [SerializeField] private Vector2 framingPadding = new Vector2(4f, 2.5f);
+    [Tooltip("Raises or lowers the point the camera looks at.")]
+    [SerializeField] private float verticalFocusOffset = 0.5f;
+    [Tooltip("Z of the plane the fighters fight on.")]
+    [SerializeField] private float stagePlaneZ = 0f;
+    [Tooltip("Fighters are clamped to this area before framing, so a fighter flying toward the blast zone doesn't drag the camera with it. x = min X, y = max X.")]
+    [SerializeField] private Vector2 framingAreaX = new Vector2(-24f, 24f);
+    [Tooltip("x = min Y, y = max Y.")]
+    [SerializeField] private Vector2 framingAreaY = new Vector2(-5f, 19f);
 
-    [Header("Camera Offset")]
-    [SerializeField] private Vector3 offset = new Vector3(0f, 3f, -10f);
+    [Header("Zoom (camera distance)")]
+    [Tooltip("Closest the camera gets to the stage plane.")]
+    [SerializeField] private float minDistance = 13f;
+    [Tooltip("Furthest the camera gets from the stage plane.")]
+    [SerializeField] private float maxDistance = 40f;
+    [Tooltip("Seconds to settle when zooming out. Keep it short so fighters don't leave the screen.")]
+    [SerializeField] private float zoomOutSmoothTime = 0.25f;
+    [Tooltip("Seconds to settle when zooming in. Longer feels calmer.")]
+    [SerializeField] private float zoomInSmoothTime = 0.6f;
 
-    [SerializeField] private Vector2 xLimits = new Vector2(-10f, 10f);
-    [SerializeField] private Vector2 yLimits = new Vector2(1f, 10f);
-    [SerializeField] private float fixedZ = -10f;
+    [Header("Follow")]
+    [Tooltip("Seconds the camera takes to catch up with the fighters.")]
+    [SerializeField] private float followSmoothTime = 0.2f;
+    [Tooltip("Movement of the framing center smaller than this (world units) is ignored, so idle fighters don't make the camera drift.")]
+    [SerializeField] private float followDeadZone = 0.15f;
+
+    [Header("Camera Bounds")]
+    [Tooltip("The camera never shows anything outside this rectangle (unless it's smaller than the view). x = min X, y = max X.")]
+    [SerializeField] private Vector2 cameraBoundsX = new Vector2(-32f, 32f);
+    [Tooltip("x = min Y, y = max Y.")]
+    [SerializeField] private Vector2 cameraBoundsY = new Vector2(-8f, 24f);
+
+    [Header("Cinematics")]
+    [Tooltip("Field of view for the intro shots. 0 = use the value set on the Camera in the scene.")]
+    [SerializeField] private float introFieldOfView = 0f;
+    [Tooltip("Field of view for the victory shot (the old camera always ended the fight at 80).")]
+    [SerializeField] private float victoryFieldOfView = 80f;
+
+    [Header("Off-screen view")]
+    [Tooltip("Adds the OffscreenFighterIndicator automatically if it isn't on this object.")]
+    [SerializeField] private bool enableOffscreenIndicators = true;
 
     private Camera cam;
+    private Character[] characters = new Character[0];
+    private readonly Dictionary<Character, Renderer[]> rendererCache = new Dictionary<Character, Renderer[]>();
 
-    private float refreshTimer = 0f;
-    [SerializeField] private float refreshRate = 1f;
-
+    private float refreshTimer;
     private bool isIntroActive;
+    private bool hasFollowedFighters;
 
-    void Start()
+    private Vector3 focus;
+    private Vector3 focusVelocity;
+    private float distance;
+    private float distanceVelocity;
+    private bool hasFocus;
+
+    public Camera Cam
+    {
+        get
+        {
+            EnsureCamera();
+            return cam;
+        }
+    }
+
+    public bool IsIntroActive => isIntroActive;
+
+    public IReadOnlyList<Character> Characters => characters;
+
+    private void Awake()
     {
         EnsureCamera();
 
+        if (introFieldOfView <= 0f)
+        {
+            introFieldOfView = cam.fieldOfView;
+        }
+
+        if (enableOffscreenIndicators && GetComponent<OffscreenFighterIndicator>() == null)
+        {
+            gameObject.AddComponent<OffscreenFighterIndicator>();
+        }
+    }
+
+    private void Start()
+    {
         RefreshCharacters();
     }
 
-    void LateUpdate()
+    private void LateUpdate()
     {
         EnsureCamera();
 
@@ -47,26 +125,73 @@ public class CameraController : MonoBehaviour
             return;
         }
 
-        refreshTimer += Time.deltaTime;
+        refreshTimer += Time.unscaledDeltaTime;
         if (refreshTimer >= refreshRate)
         {
             RefreshCharacters();
             refreshTimer = 0f;
         }
 
-        if (characters == null || characters.Length == 0)
+        if (!TryGetFramingBounds(out Bounds bounds))
+        {
             return;
+        }
 
-        Vector3 midpoint = GetMidpoint();
+        cam.fieldOfView = gameplayFieldOfView;
+        Quaternion rotation = Quaternion.Euler(pitch, 0f, 0f);
 
-        MoveTowardsMidpoint(midpoint);
-        AdjustZoom();
-        transform.rotation = Quaternion.identity;
+        float targetDistance = GetDistanceToFit(bounds.extents);
+        Vector3 targetFocus = new Vector3(bounds.center.x, bounds.center.y + verticalFocusOffset, stagePlaneZ);
+        targetFocus = ClampFocusToBounds(targetFocus, targetDistance);
+
+        if (!hasFocus)
+        {
+            focus = targetFocus;
+            distance = targetDistance;
+            focusVelocity = Vector3.zero;
+            distanceVelocity = 0f;
+            hasFocus = true;
+        }
+        else
+        {
+            if ((targetFocus - focus).sqrMagnitude > followDeadZone * followDeadZone)
+            {
+                focus = Vector3.SmoothDamp(focus, targetFocus, ref focusVelocity, followSmoothTime);
+            }
+            else
+            {
+                // Inside the dead zone: let any leftover motion fade out instead of stopping dead.
+                focusVelocity = Vector3.Lerp(focusVelocity, Vector3.zero, 10f * Time.deltaTime);
+                focus += focusVelocity * Time.deltaTime;
+            }
+
+            float smooth = targetDistance > distance ? zoomOutSmoothTime : zoomInSmoothTime;
+            distance = Mathf.SmoothDamp(distance, targetDistance, ref distanceVelocity, smooth);
+        }
+
+        // Keep the view inside the bounds even while the zoom is still catching up.
+        focus = ClampFocusToBounds(focus, distance);
+
+        transform.rotation = rotation;
+        transform.position = focus - rotation * Vector3.forward * distance;
+        hasFollowedFighters = true;
     }
 
     public void SetIntroActive(bool active)
     {
         isIntroActive = active;
+
+        if (active)
+        {
+            EnsureCamera();
+            cam.fieldOfView = hasFollowedFighters ? victoryFieldOfView : introFieldOfView;
+        }
+        else
+        {
+            // Snap to the fighters on the first gameplay frame instead of sliding
+            // all the way from the cinematic pose.
+            hasFocus = false;
+        }
     }
 
     public void SetIntroPose(Vector3 position, Quaternion rotation)
@@ -74,106 +199,157 @@ public class CameraController : MonoBehaviour
         EnsureCamera();
         transform.position = position;
         transform.rotation = rotation;
-        velocity = Vector3.zero;
+        focusVelocity = Vector3.zero;
+        distanceVelocity = 0f;
     }
 
     public void RefreshCharacters()
     {
-        RefreshCharactersInternal();
+        GameObject[] objs = GameObject.FindGameObjectsWithTag(characterTag);
+        List<Character> found = new List<Character>(objs.Length);
+
+        foreach (GameObject obj in objs)
+        {
+            Character c = obj.GetComponent<Character>();
+            if (c != null)
+            {
+                found.Add(c);
+            }
+        }
+
+        characters = found.ToArray();
+    }
+
+    /// <summary>
+    /// A fighter counts as "in play" while it's active and visible.
+    /// Character.Die() hides every renderer while waiting to respawn, so a hidden
+    /// fighter is dead and must not pull the camera toward the blast zone.
+    /// </summary>
+    public bool IsFighterInPlay(Character c)
+    {
+        if (c == null || !c.isActiveAndEnabled)
+        {
+            return false;
+        }
+
+        if (!rendererCache.TryGetValue(c, out Renderer[] renderers) || renderers == null || renderers.Length == 0)
+        {
+            renderers = c.GetComponentsInChildren<Renderer>(true);
+            rendererCache[c] = renderers;
+        }
+
+        foreach (Renderer r in renderers)
+        {
+            if (r != null && r.enabled && r.gameObject.activeInHierarchy)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Point roughly at the middle of a fighter's body.</summary>
+    public Vector3 GetFighterCenter(Character c)
+    {
+        return c.transform.position + Vector3.up * (fighterHeight * 0.5f);
+    }
+
+    private bool TryGetFramingBounds(out Bounds bounds)
+    {
+        bounds = default;
+        bool any = false;
+
+        foreach (Character c in characters)
+        {
+            if (!IsFighterInPlay(c))
+            {
+                continue;
+            }
+
+            Vector3 feet = ClampToFramingArea(c.transform.position);
+            Vector3 head = ClampToFramingArea(c.transform.position + Vector3.up * fighterHeight);
+
+            if (!any)
+            {
+                bounds = new Bounds(feet, Vector3.zero);
+                any = true;
+            }
+            else
+            {
+                bounds.Encapsulate(feet);
+            }
+
+            bounds.Encapsulate(head);
+        }
+
+        return any;
+    }
+
+    private Vector3 ClampToFramingArea(Vector3 p)
+    {
+        p.x = Mathf.Clamp(p.x, framingAreaX.x, framingAreaX.y);
+        p.y = Mathf.Clamp(p.y, framingAreaY.x, framingAreaY.y);
+        p.z = stagePlaneZ;
+        return p;
+    }
+
+    private float GetDistanceToFit(Vector3 extents)
+    {
+        float halfHeight = extents.y + framingPadding.y;
+        float halfWidth = extents.x + framingPadding.x;
+
+        float tanHalfV = Mathf.Tan(gameplayFieldOfView * 0.5f * Mathf.Deg2Rad);
+        float tanHalfH = tanHalfV * Mathf.Max(0.01f, cam.aspect);
+
+        float needed = Mathf.Max(halfHeight / tanHalfV, halfWidth / tanHalfH);
+        return Mathf.Clamp(needed, minDistance, maxDistance);
+    }
+
+    private Vector3 ClampFocusToBounds(Vector3 target, float dist)
+    {
+        float tanHalfV = Mathf.Tan(gameplayFieldOfView * 0.5f * Mathf.Deg2Rad);
+        float halfHeight = dist * tanHalfV;
+        float halfWidth = halfHeight * Mathf.Max(0.01f, cam.aspect);
+
+        target.x = ClampAxis(target.x, halfWidth, cameraBoundsX);
+        target.y = ClampAxis(target.y, halfHeight, cameraBoundsY);
+        return target;
+    }
+
+    private static float ClampAxis(float value, float halfView, Vector2 limits)
+    {
+        float min = limits.x + halfView;
+        float max = limits.y - halfView;
+
+        if (min > max)
+        {
+            return (limits.x + limits.y) * 0.5f;
+        }
+
+        return Mathf.Clamp(value, min, max);
     }
 
     private void EnsureCamera()
     {
-        if (cam != null)
-        {
-            return;
-        }
-
-        cam = GetComponent<Camera>();
         if (cam == null)
         {
-            cam = gameObject.AddComponent<Camera>();
+            cam = GetComponent<Camera>();
         }
     }
 
-    private void RefreshCharactersInternal()
+    private void OnDrawGizmosSelected()
     {
-        GameObject[] objs = GameObject.FindGameObjectsWithTag(characterTag);
-        characters = new Character[objs.Length];
-        for (int i = 0; i < objs.Length; i++)
-            characters[i] = objs[i].GetComponent<Character>();
+        Gizmos.color = new Color(0.2f, 0.8f, 1f, 0.8f);
+        DrawRect(framingAreaX, framingAreaY);
+        Gizmos.color = new Color(1f, 0.6f, 0.1f, 0.8f);
+        DrawRect(cameraBoundsX, cameraBoundsY);
     }
 
-    private Vector3 GetMidpoint()
+    private void DrawRect(Vector2 xRange, Vector2 yRange)
     {
-        Vector3 sum = Vector3.zero;
-        int count = 0;
-
-        foreach (Character c in characters)
-        {
-            if (c != null)
-            {
-                sum += c.transform.position;
-                count++;
-            }
-        }
-
-        return count > 0 ? sum / count : transform.position;
-    }
-
-    private float GetMaxDistance()
-    {
-        float maxDist = 0f;
-
-        for (int i = 0; i < characters.Length; i++)
-        {
-            for (int j = i + 1; j < characters.Length; j++)
-            {
-                if (characters[i] != null && characters[j] != null)
-                {
-                    float d = Vector3.Distance(
-                        characters[i].transform.position,
-                        characters[j].transform.position
-                    );
-                    if (d > maxDist) maxDist = d;
-                }
-            }
-        }
-
-        return maxDist;
-    }
-
-    private Vector3 velocity;
-
-    private void MoveTowardsMidpoint(Vector3 midpoint)
-    {
-        Vector3 targetPos = midpoint + offset;
-
-        targetPos.x = Mathf.Clamp(targetPos.x, xLimits.x, xLimits.y);
-        targetPos.y = Mathf.Clamp(targetPos.y, yLimits.x, yLimits.y);
-        targetPos.z = fixedZ;
-
-        transform.position = Vector3.SmoothDamp(
-            transform.position,
-            targetPos,
-            ref velocity,
-            1f / followSpeed
-        );
-    }
-
-    private void AdjustZoom()
-    {
-        float distance = GetMaxDistance();
-
-        float t = Mathf.InverseLerp(zoomDistanceMin, zoomDistanceMax, distance);
-
-        float targetFOV = Mathf.Lerp(
-            baseFOV * minFOVPercent,
-            baseFOV * maxFOVPercent,
-            t
-        );
-        targetFOV = Mathf.Clamp(targetFOV, 50f, 80f);
-
-        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, targetFOV, zoomSpeed * Time.deltaTime);
+        Vector3 center = new Vector3((xRange.x + xRange.y) * 0.5f, (yRange.x + yRange.y) * 0.5f, stagePlaneZ);
+        Vector3 size = new Vector3(xRange.y - xRange.x, yRange.y - yRange.x, 0.1f);
+        Gizmos.DrawWireCube(center, size);
     }
 }
