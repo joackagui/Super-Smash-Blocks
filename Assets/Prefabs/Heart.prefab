@@ -163,7 +163,7 @@ MonoBehaviour:
   fleeDistance: 6
   repathRate: 0.2
   pickupRadius: 2
-  healAmount: 1
+  healDamagePercent: 40
   minimumHoverHeight: 1
   navMeshSampleRadius: 12
   rotationSpeed: 90

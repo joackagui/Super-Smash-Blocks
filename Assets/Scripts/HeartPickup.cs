@@ -8,7 +8,8 @@ public class HeartPickup : MonoBehaviour
     [SerializeField] private float fleeDistance = 6f;
     [SerializeField] private float repathRate = 0.2f;
     [SerializeField] private float pickupRadius = 2f;
-    [SerializeField] private int healAmount = 1;
+    [Tooltip("Damage (%) taken off the fighter who grabs the heart.")]
+    [SerializeField] private float healDamagePercent = 40f;
     [SerializeField] private float minimumHoverHeight = 1f;
     [SerializeField] private float navMeshSampleRadius = 12f;
     [SerializeField] private float rotationSpeed = 90f;
@@ -108,16 +109,14 @@ public class HeartPickup : MonoBehaviour
     {
         if (player == null) return;
 
-        float distance = GetPlanarDistance(transform.position, playerPos);
-
         float planarDistance = GetPlanarDistance(transform.position, playerPos);
         float verticalDistance = Mathf.Abs(transform.position.y - playerPos.y);
 
         if (planarDistance < pickupRadius && verticalDistance < 2f)
         {
-            if (player.lives < 3)
+            if (player.character != null)
             {
-                player.HealLife(healAmount);
+                player.character.Heal(healDamagePercent);
             }
 
             collected = true;

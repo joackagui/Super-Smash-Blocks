@@ -373,6 +373,13 @@ public class Character : MonoBehaviour
         return damageReceived;
     }
 
+    // Takes damage off the fighter (the healing heart). Never below 0%.
+    public void Heal(float amount)
+    {
+        if (isDead || amount <= 0f) return;
+        damageReceived = Mathf.Max(0f, damageReceived - amount);
+    }
+
     // Smash-style launch: speed grows with the damage the fighter has taken and with
     // how strong the hit is, and it always points away from the attacker.
     // The velocity is replaced (not added to), so hits never stack upward.
