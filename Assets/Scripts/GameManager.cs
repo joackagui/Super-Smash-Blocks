@@ -24,6 +24,8 @@ public class GameManager : MonoBehaviour
 
     [SerializeField] private GameMode currentMode = GameMode.Multiplayer;
     [SerializeField] private GameObject winnerSpawnPoint;
+    [Tooltip("Frame rate limit. VSync is off in the quality settings, so without this the game runs as fast as the machine allows. 0 or less = no limit.")]
+    [SerializeField] private int targetFrameRate = 60;
 
     public Player player1;
     public Player player2;
@@ -73,6 +75,7 @@ public class GameManager : MonoBehaviour
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            Application.targetFrameRate = targetFrameRate > 0 ? targetFrameRate : -1;
         }
         else
         {
