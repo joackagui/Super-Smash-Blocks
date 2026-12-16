@@ -20,7 +20,6 @@ public class GameManager : MonoBehaviour
     public static GameManager Instance { get; private set; }
 
     private const string FightSceneName = "FightScene";
-    private const string WinnerSceneName = "VictoryScene";
 
     [SerializeField] private GameMode currentMode = GameMode.Multiplayer;
     [SerializeField] private GameObject winnerSpawnPoint;
@@ -651,6 +650,8 @@ public class GameManager : MonoBehaviour
 
         Player winnerPlayer = GetWinnerPlayer(defeatedPlayer);
         Character winnerCharacter = winnerPlayer != null ? winnerPlayer.character : null;
+
+        MusicManager.Instance?.PlayVictoryMusic();
 
         CameraController cameraController = GetFightCameraController();
         if (cameraController != null)

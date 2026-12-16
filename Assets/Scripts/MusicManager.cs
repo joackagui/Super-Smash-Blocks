@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -19,6 +20,12 @@ public class MusicManager : MonoBehaviour
     public AudioClip redHoodVictoryClip;
     public AudioClip redHoodVictoryTheme;
 
+    [Header("Victory Theme Start Times (seconds)")]
+    [Tooltip("Where each winner's theme starts playing, in seconds from the start of the track.")]
+    public float batmanVictoryThemeStart = 115f;
+    public float jokerVictoryThemeStart = 50f;
+    public float redHoodVictoryThemeStart = 15f;
+
     [Header("SFX Clips")]
     public AudioClip menuMoveClip;
     public AudioClip menuSelectClip;
@@ -34,6 +41,7 @@ public class MusicManager : MonoBehaviour
     private AudioSource musicSource;
     private AudioSource sfxSource;
     private AudioSource victorySource;
+    private Coroutine victoryThemeRoutine;
 
     private void Awake()
     {
@@ -114,16 +122,31 @@ public class MusicManager : MonoBehaviour
             case "FightScene":
                 PlayMusic(fightMusic);
                 break;
-            case "VictoryScene":
-                PlayVictoryMusic();
-                break;
         }
     }
 
-    private void PlayVictoryMusic()
+    private float GetVictoryThemeStart()
+    {
+        if (GameManager.Instance == null) return 0f;
+
+        return GameManager.Instance.GetWinnerSelection() switch
+        {
+            "Batman"  => batmanVictoryThemeStart,
+            "Joker"   => jokerVictoryThemeStart,
+            "RedHood" => redHoodVictoryThemeStart,
+            _         => 0f
+        };
+    }
+
+    // Called when a match is won: stops the fight music, plays the winner's
+    // laugh or gun sound and starts the winner's theme at its start time.
+    public void PlayVictoryMusic()
     {
         AudioClip clip  = GetVictoryClip();
         AudioClip theme = GetVictoryTheme();
+
+        StopVictoryThemeRoutine();
+        musicSource.Stop();
 
         if (clip != null)
         {
@@ -135,16 +158,52 @@ public class MusicManager : MonoBehaviour
 
         if (theme != null)
         {
-            musicSource.loop   = true;
-            musicSource.clip   = theme;
-            musicSource.volume = musicVolume;
-            musicSource.Play();
+            victoryThemeRoutine = StartCoroutine(PlayThemeFrom(theme, GetVictoryThemeStart()));
+        }
+    }
+
+    private IEnumerator PlayThemeFrom(AudioClip theme, float startTime)
+    {
+        // The themes don't preload, and the start time can only be set once the
+        // audio data is in memory.
+        if (theme.loadState != AudioDataLoadState.Loaded)
+        {
+            theme.LoadAudioData();
+        }
+
+        float giveUpTime = Time.unscaledTime + 3f;
+        while ((theme.loadState == AudioDataLoadState.Loading || theme.loadState == AudioDataLoadState.Unloaded)
+               && Time.unscaledTime < giveUpTime)
+        {
+            yield return null;
+        }
+
+        musicSource.loop   = true;
+        musicSource.clip   = theme;
+        musicSource.volume = musicVolume;
+        musicSource.Play();
+
+        if (startTime > 0f && startTime < theme.length)
+        {
+            musicSource.time = startTime;
+        }
+
+        victoryThemeRoutine = null;
+    }
+
+    private void StopVictoryThemeRoutine()
+    {
+        if (victoryThemeRoutine != null)
+        {
+            StopCoroutine(victoryThemeRoutine);
+            victoryThemeRoutine = null;
         }
     }
 
     public void PlayMusic(AudioClip clip, bool loop = true)
     {
         if (clip == null) return;
+        StopVictoryThemeRoutine();
         if (musicSource.clip == clip && musicSource.isPlaying) return;
         musicSource.loop = loop;
         musicSource.clip = clip;
