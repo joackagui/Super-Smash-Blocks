@@ -20,6 +20,7 @@ public class GameManager : MonoBehaviour
     public static GameManager Instance { get; private set; }
 
     private const string FightSceneName = "FightScene";
+    private const string CharacterSelectionSceneName = "CharacterSelectionScene";
 
     [SerializeField] private GameMode currentMode = GameMode.Multiplayer;
     [SerializeField] private GameObject winnerSpawnPoint;
@@ -183,6 +184,24 @@ public class GameManager : MonoBehaviour
         stageSelection = "None";
         currentMode = GameMode.Multiplayer;
         enemyDifficulty = EnemyDifficulty.Normal;
+    }
+
+    // After a match: fight again with the same fighters, stage, mode and CPU level.
+    public void Rematch()
+    {
+        ClearWinnerSelection();
+        SceneManager.LoadScene(FightSceneName);
+    }
+
+    // After a match: pick fighters (and then the stage) again, keeping the game
+    // mode and the CPU level the players chose before.
+    public void GoToCharacterSelection()
+    {
+        player1Selection = "None";
+        player2Selection = "None";
+        stageSelection = "None";
+        ClearWinnerSelection();
+        SceneManager.LoadScene(CharacterSelectionSceneName);
     }
 
     public void ClearStageSelection()

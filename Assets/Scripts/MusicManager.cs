@@ -117,6 +117,9 @@ public class MusicManager : MonoBehaviour
         switch (scene.name)
         {
             case "MainMenuScene":
+            case "CharacterSelectionScene":
+                // Coming back from a match plays the menu music again; coming
+                // from the main menu it simply keeps playing.
                 PlayMusic(mainMenuMusic);
                 break;
             case "FightScene":
