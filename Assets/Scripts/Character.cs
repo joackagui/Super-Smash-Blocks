@@ -259,6 +259,13 @@ public class Character : MonoBehaviour
             return;
         }
 
+        PerformAttack2();
+    }
+
+    // The special attack and the ranged throw that goes with it (Batman's
+    // batarang) always happen together, whether pressed now or queued.
+    private void PerformAttack2()
+    {
         if (ExecuteAttack2())
         {
             LongDistanceAttack();
@@ -965,7 +972,7 @@ private IEnumerator HitFlashCoroutine()
         }
         else if (queuedAttack == QueuedAttackType.Attack2)
         {
-            ExecuteAttack2();
+            PerformAttack2();
         }
     }
 
