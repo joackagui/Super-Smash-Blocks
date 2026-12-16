@@ -260,7 +260,7 @@ public class Player : MonoBehaviour
 
     private void Update()
     {
-        if (PauseMenuManager.IsPaused)
+        if (PauseMenuManager.IsPausedOrJustResumed)
         {
             return;
         }

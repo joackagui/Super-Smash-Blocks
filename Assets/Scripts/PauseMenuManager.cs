@@ -9,6 +9,11 @@ public class PauseMenuManager : MonoBehaviour
     public static bool IsPaused { get; private set; }
     public static bool IsPauseDisabled { get; private set; }
 
+    // Frame the menu closed on. The controller button that closes the menu is
+    // also an attack button, so players ignore input on that frame.
+    public static int ResumedFrame { get; private set; } = -1;
+    public static bool IsPausedOrJustResumed => IsPaused || ResumedFrame == Time.frameCount;
+
     [SerializeField] private GameObject pausePanel;
     [SerializeField] private GameObject hudObject;
     [SerializeField] private Button[] buttons;
@@ -38,16 +43,35 @@ public class PauseMenuManager : MonoBehaviour
         if (SceneManager.GetActiveScene().name != "FightScene")
             return;
 
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        Keyboard keyboard = Keyboard.current;
+
+        // Escape or any controller's Start (Options/Menu) button opens and closes the menu.
+        bool togglePressed = (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) || AnyGamepadPressed(g => g.startButton);
+        if (togglePressed)
         {
             if (IsPaused) ResumeGame();
             else PauseGame();
+            return;
         }
 
         if (!IsPaused)
             return;
 
-        if (Keyboard.current.wKey.wasPressedThisFrame)
+        bool upPressed = (keyboard != null && keyboard.wKey.wasPressedThisFrame)
+            || AnyGamepadPressed(g => g.dpad.up)
+            || AnyGamepadPressed(g => g.leftStick.up);
+
+        bool downPressed = (keyboard != null && keyboard.sKey.wasPressedThisFrame)
+            || AnyGamepadPressed(g => g.dpad.down)
+            || AnyGamepadPressed(g => g.leftStick.down);
+
+        bool confirmPressed = (keyboard != null && keyboard.enterKey.wasPressedThisFrame)
+            || AnyGamepadPressed(g => g.buttonSouth);
+
+        // The controller's right button closes the menu, like Escape.
+        bool backPressed = AnyGamepadPressed(g => g.buttonEast);
+
+        if (upPressed && buttons.Length > 0)
         {
             currentIndex--;
             if (currentIndex < 0) currentIndex = buttons.Length - 1;
@@ -56,7 +80,7 @@ public class PauseMenuManager : MonoBehaviour
             UpdateSelection();
         }
 
-        if (Keyboard.current.sKey.wasPressedThisFrame)
+        if (downPressed && buttons.Length > 0)
         {
             currentIndex++;
             if (currentIndex >= buttons.Length) currentIndex = 0;
@@ -65,13 +89,34 @@ public class PauseMenuManager : MonoBehaviour
             UpdateSelection();
         }
 
-        if (Keyboard.current.enterKey.wasPressedThisFrame)
+        if (confirmPressed && buttons.Length > 0)
         {
             MusicManager.Instance?.PlayMenuSelect();
             buttons[currentIndex].onClick.Invoke();
+            return;
+        }
+
+        if (backPressed)
+        {
+            ResumeGame();
+            return;
         }
 
         HandleBlink();
+    }
+
+    private static bool AnyGamepadPressed(System.Func<Gamepad, UnityEngine.InputSystem.Controls.ButtonControl> getButton)
+    {
+        foreach (Gamepad gamepad in Gamepad.all)
+        {
+            if (gamepad == null) continue;
+
+            var button = getButton(gamepad);
+            if (button != null && button.wasPressedThisFrame)
+                return true;
+        }
+
+        return false;
     }
 
     public void PauseGame()
@@ -131,6 +176,9 @@ public class PauseMenuManager : MonoBehaviour
 
         if (hudObject != null)
             hudObject.SetActive(true);
+
+        if (IsPaused)
+            ResumedFrame = Time.frameCount;
 
         Time.timeScale = 1f;
         IsPaused = false;
