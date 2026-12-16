@@ -35,6 +35,7 @@ public class Player : MonoBehaviour
     public PlayerSlot Slot => playerSlot;
 
     private UIManager uiManager;
+    private int shownDamage = -1;
 
     public GameObject GetSpawnPoint()
     {
@@ -415,13 +416,15 @@ public class Player : MonoBehaviour
             return;
         }
 
-        if (character == null)
+        // Only rebuild the text when the number changes, not every frame.
+        int damage = character != null ? Mathf.RoundToInt(character.GetDamageReceived()) : 0;
+        if (damage == shownDamage)
         {
-            damageText.text = "0%";
             return;
         }
 
-        damageText.text = character.GetDamageReceived().ToString("0") + "%";
+        shownDamage = damage;
+        damageText.text = damage + "%";
     }
 
     public void SetDamageTextVisible(bool visible)

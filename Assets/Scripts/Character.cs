@@ -135,6 +135,9 @@ public class Character : MonoBehaviour
     private static readonly int STATE_SPECIAL_ATTACK_AIR      = Animator.StringToHash("Base Layer.SpecialAttackAir");
     private static readonly int STATE_LANDING              = Animator.StringToHash("Base Layer.Landing");
     private static readonly int STATE_DEATH                = Animator.StringToHash("Base Layer.Death");
+    private static readonly int STATE_GROUND_DODGE         = Animator.StringToHash("Base Layer.GroundDodge");
+    private static readonly int STATE_AIR_DODGE            = Animator.StringToHash("Base Layer.AirDodge");
+    private static readonly int STATE_HURT                 = Animator.StringToHash("Base Layer.Hurt");
     private const string GROUND_DODGE_CLIP_NAME = "GroundDodge";
     private const string AIR_DODGE_CLIP_NAME = "AirDodge";
     private Hitbox[] hitboxes;
@@ -1046,14 +1049,14 @@ private IEnumerator HitFlashCoroutine()
         if (animator == null || !isDodging) return;
 
         AnimatorStateInfo currentState = animator.GetCurrentAnimatorStateInfo(0);
-        bool isDodgeAnimActive = currentState.fullPathHash == Animator.StringToHash("Base Layer.GroundDodge")
-            || currentState.fullPathHash == Animator.StringToHash("Base Layer.AirDodge");
+        bool isDodgeAnimActive = currentState.fullPathHash == STATE_GROUND_DODGE
+            || currentState.fullPathHash == STATE_AIR_DODGE;
 
         if (!isDodgeAnimActive && animator.IsInTransition(0))
         {
             AnimatorStateInfo nextState = animator.GetNextAnimatorStateInfo(0);
-            isDodgeAnimActive = nextState.fullPathHash == Animator.StringToHash("Base Layer.GroundDodge")
-                || nextState.fullPathHash == Animator.StringToHash("Base Layer.AirDodge");
+            isDodgeAnimActive = nextState.fullPathHash == STATE_GROUND_DODGE
+                || nextState.fullPathHash == STATE_AIR_DODGE;
         }
 
         if (!isDodgeAnimActive)
@@ -1067,12 +1070,12 @@ private IEnumerator HitFlashCoroutine()
         if (animator == null || !isHurt) return;
 
         AnimatorStateInfo currentState = animator.GetCurrentAnimatorStateInfo(0);
-        bool isHurtAnimActive = currentState.fullPathHash == Animator.StringToHash("Base Layer.Hurt");
+        bool isHurtAnimActive = currentState.fullPathHash == STATE_HURT;
 
         if (!isHurtAnimActive && animator.IsInTransition(0))
         {
             AnimatorStateInfo nextState = animator.GetNextAnimatorStateInfo(0);
-            isHurtAnimActive = nextState.fullPathHash == Animator.StringToHash("Base Layer.Hurt");
+            isHurtAnimActive = nextState.fullPathHash == STATE_HURT;
         }
 
         if (!isHurtAnimActive)

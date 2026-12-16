@@ -82,8 +82,6 @@ public class NavMeshEnemyAI : MonoBehaviour
         bodyCollider = FindBodyCollider();
         CacheMainPlatformCenter();
 
-        Debug.Log("[NavMeshEnemyAI] Awake - default difficulty: " + currentDifficulty);
-
         ApplyDifficulty();
         nextRetreatTime = Time.time + Random.Range(retreatIntervalMin, retreatIntervalMax);
     }
@@ -106,8 +104,6 @@ public class NavMeshEnemyAI : MonoBehaviour
             return;
         }
 
-        Debug.Log("[NavMeshEnemyAI] Start - GameManager difficulty: " + GameManager.Instance.GetEnemyDifficulty());
-
         TrySnapToNavMesh();
         CacheMainPlatformCenter();
         nextRetreatTime = Time.time + Random.Range(retreatIntervalMin, retreatIntervalMax);
@@ -116,7 +112,6 @@ public class NavMeshEnemyAI : MonoBehaviour
     public void SetDifficulty(EnemyDifficulty difficulty)
     {
         currentDifficulty = difficulty;
-        Debug.Log("[NavMeshEnemyAI] SetDifficulty called: " + difficulty);
         ApplyDifficulty();
         nextRetreatTime = Time.time + Random.Range(retreatIntervalMin, retreatIntervalMax);
         nextHeartSearchTime = 0f;
@@ -124,13 +119,9 @@ public class NavMeshEnemyAI : MonoBehaviour
 
     private void ApplyDifficulty()
     {
-        Debug.Log("[NavMeshEnemyAI] Applying difficulty: " + currentDifficulty);
-
         switch (currentDifficulty)
         {
             case EnemyDifficulty.Normal:
-                Debug.Log("[NavMeshEnemyAI] Mode NORMAL");
-
                 retargetInterval = 0.16f;
                 heartSearchInterval = 0.18f;
                 attackRange = 1.95f;
@@ -158,8 +149,6 @@ public class NavMeshEnemyAI : MonoBehaviour
                 break;
 
             case EnemyDifficulty.Hard:
-                Debug.Log("[NavMeshEnemyAI] Mode HARD");
-
                 retargetInterval = 0.06f;
                 heartSearchInterval = 0.45f;
                 attackRange = 2.85f;
