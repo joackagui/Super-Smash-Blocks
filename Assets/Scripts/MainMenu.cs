@@ -75,7 +75,8 @@ public class MainMenu : MonoBehaviour
         BindAction(player1Input.down, OnNavigateDownPerformed);
         BindAction(player1Input.left, OnNavigateUpPerformed);
         BindAction(player1Input.right, OnNavigateDownPerformed);
-        BindAction(player1Input.select, OnSelectPerformed);
+        // The game mode is chosen with introNextAction (Enter or the controller's
+        // bottom button), not Player 1's attack button, so select isn't bound.
         BindAction(player1Input.deselect, OnBackPerformed);
     }
 
@@ -88,7 +89,6 @@ public class MainMenu : MonoBehaviour
         UnbindAction(player1Input.down, OnNavigateDownPerformed);
         UnbindAction(player1Input.left, OnNavigateUpPerformed);
         UnbindAction(player1Input.right, OnNavigateDownPerformed);
-        UnbindAction(player1Input.select, OnSelectPerformed);
         UnbindAction(player1Input.deselect, OnBackPerformed);
     }
 
@@ -404,10 +404,18 @@ public class MainMenu : MonoBehaviour
 
     private void OnIntroNextPerformed(InputAction.CallbackContext context)
     {
-        if (!_canInteract || _isTransitioning || _state != MenuState.Intro)
+        if (!_canInteract || _isTransitioning)
             return;
 
-        EnterOptionsMenu();
+        if (_state == MenuState.Intro)
+        {
+            EnterOptionsMenu();
+            return;
+        }
+
+        // Options: Enter (or the controller's bottom button) picks the game mode.
+        if (_state == MenuState.Options && CanUseOptionInputs())
+            ConfirmSelection();
     }
 
     private void OnNavigateUpPerformed(InputAction.CallbackContext context)
@@ -424,14 +432,6 @@ public class MainMenu : MonoBehaviour
             return;
 
         MoveSelection(1);
-    }
-
-    private void OnSelectPerformed(InputAction.CallbackContext context)
-    {
-        if (!_canInteract || _isTransitioning || _state != MenuState.Options || !CanUseOptionInputs())
-            return;
-
-        ConfirmSelection();
     }
 
     private void OnBackPerformed(InputAction.CallbackContext context)
