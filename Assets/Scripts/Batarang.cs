@@ -96,8 +96,14 @@ public class Batarang : MonoBehaviour
                 return;
             }
 
-            Vector3 attackerPos = owner != null ? owner.transform.position : transform.position;
-            character.TakeDamage(damage, attackerPos);
+            // Knock the target the way the batarang is flying.
+            float travelX = rb != null && Mathf.Abs(rb.linearVelocity.x) > 0.01f ? rb.linearVelocity.x : launchDirection.x;
+            int directionX = travelX >= 0f ? 1 : -1;
+            if (!character.TakeHit(damage, owner, directionX, -1f, 1f))
+            {
+                // Dodged or invulnerable: the batarang flies on.
+                return;
+            }
             hasImpacted = true;
             Destroy(gameObject);
             return;

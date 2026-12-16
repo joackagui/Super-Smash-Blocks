@@ -10,6 +10,14 @@ public class Hitbox : MonoBehaviour
     private const float HAND_DAMAGE = 7f;
     private const float FOOT_DAMAGE = 10f;
 
+    [Header("Knockback")]
+    [Tooltip("Multiplies how far this hitbox launches. 1 = normal.")]
+    [SerializeField] private float knockbackMultiplier = 1f;
+    [Tooltip("Launch angle in degrees for this hitbox. Below 0 uses the fighter's default angle.")]
+    [SerializeField] private float launchAngleOverride = -1f;
+    [Tooltip("Extra reach in depth (z), so hits still land while fighters step aside to pass each other.")]
+    [SerializeField] private float depthReach = 1f;
+
     private Character ownerCharacter;
     private Collider hitboxCollider;
     private bool isActive = false;
@@ -55,6 +63,16 @@ public class Hitbox : MonoBehaviour
         TryHit(other);
     }
 
+    private void FixedUpdate()
+    {
+        // While active, also look a little deeper in z than the hitbox itself,
+        // because fighters step into depth when they pass each other.
+        if (isActive && depthReach > 0f)
+        {
+            DetectOverlappingTargets();
+        }
+    }
+
     private void TryHit(Collider other)
     {
         if (!isActive) return;
@@ -69,10 +87,15 @@ public class Hitbox : MonoBehaviour
 
         if (hitTargets.Contains(target)) return;
 
-        hitTargets.Add(target);
-
         float damage = hitboxType == HitboxType.Hand ? HAND_DAMAGE : FOOT_DAMAGE;
-        target.TakeDamage(damage, ownerCharacter.transform.position);
+
+        // Like in Smash, the hit sends the target the way the attacker is facing,
+        // so it works even when the two fighters overlap or have passed each other.
+        int direction = ownerCharacter.FacingDirection;
+        if (target.TakeHit(damage, ownerCharacter, direction, launchAngleOverride, knockbackMultiplier))
+        {
+            hitTargets.Add(target);
+        }
     }
 
     private bool CanHitTarget(Character target)
@@ -104,7 +127,13 @@ public class Hitbox : MonoBehaviour
         }
 
         Vector3 direction = toTarget / distance;
-        if (Vector3.Dot(ownerCharacter.transform.forward, direction) <= 0.35f)
+
+        // The game plays on the x/y plane, so ignore depth when checking that the
+        // target is in front (fighters may be stepped aside in z).
+        Vector3 flatDirection = new Vector3(toTarget.x, toTarget.y, 0f);
+        Vector3 flatForward = new Vector3(ownerCharacter.FacingDirection, 0f, 0f);
+        if (flatDirection.sqrMagnitude > 0.0001f &&
+            Vector3.Dot(flatForward, flatDirection.normalized) <= 0.35f)
         {
             return false;
         }
@@ -119,17 +148,28 @@ public class Hitbox : MonoBehaviour
 
         float closestDistance = float.MaxValue;
         Character closestCharacter = null;
+        bool anythingInTheWay = false;
 
         foreach (RaycastHit hit in hits)
         {
+            Character hitCharacter = hit.collider.GetComponentInParent<Character>();
+
+            // The attacker's own body and hitboxes never block their hit,
+            // and neither do pickups or other non-solid triggers.
+            if (hitCharacter == ownerCharacter) continue;
+            if (hitCharacter == null && hit.collider.isTrigger) continue;
+
             if (hit.distance < closestDistance)
             {
                 closestDistance = hit.distance;
-                closestCharacter = hit.collider.GetComponentInParent<Character>();
+                closestCharacter = hitCharacter;
+                anythingInTheWay = true;
             }
         }
 
-        return closestCharacter == target;
+        // When nothing was hit (the ray can start inside the target's body when the
+        // fighters overlap), the hitbox overlap alone decides.
+        return !anythingInTheWay || closestCharacter == target;
     }
 
     private void DetectOverlappingTargets()
@@ -137,10 +177,11 @@ public class Hitbox : MonoBehaviour
         if (hitboxCollider == null) return;
 
         Bounds bounds = hitboxCollider.bounds;
+        Vector3 extents = bounds.extents + new Vector3(0f, 0f, Mathf.Max(0f, depthReach));
         Collider[] overlaps = Physics.OverlapBox(
             bounds.center,
-            bounds.extents,
-            transform.rotation,
+            extents,
+            Quaternion.identity,
             Physics.AllLayers,
             QueryTriggerInteraction.Collide
         );

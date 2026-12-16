@@ -31,10 +31,58 @@ public class Character : MonoBehaviour
     [SerializeField] private float dodgeInvulnerabilityFallbackDuration = 0.5f;
     [SerializeField] private float respawnInvulnerabilityDuration = 1.5f;
     [Header("Hurt Animation")]
-    [SerializeField] private float hurtDurationPerDamage = 0.008f;
     [SerializeField] private float minHurtDuration = 0.05f;
-    [SerializeField] private float maxHurtDuration = 1f;   
+    [SerializeField] private float maxHurtDuration = 1f;
     private float previousAnimatorSpeed = 1f;
+    private bool isAnimatorSpeedOverridden = false;
+
+    [Header("Knockback (Smash style)")]
+    [Tooltip("Launch speed (m/s) every hit gives, even at 0%.")]
+    [SerializeField] private float baseKnockback = 4f;
+    [Tooltip("Extra launch speed (m/s) per 1% of damage the fighter has after the hit.")]
+    [SerializeField] private float knockbackGrowth = 0.12f;
+    [Tooltip("Launch angle in degrees above horizontal, away from the attacker.")]
+    [SerializeField] private float defaultLaunchAngle = 35f;
+    [Tooltip("Upper limit for launch speed (m/s).")]
+    [SerializeField] private float maxKnockbackSpeed = 30f;
+    [Tooltip("How fast horizontal launch speed fades in the air (m/s per second).")]
+    [SerializeField] private float knockbackAirDecay = 6f;
+    [Tooltip("How fast horizontal launch speed fades while sliding on the ground (m/s per second).")]
+    [SerializeField] private float knockbackGroundFriction = 25f;
+    [Tooltip("Weight on fighters: knockback is divided by this. 1 = normal, 1.2 = heavier.")]
+    [SerializeField] private float knockbackWeight = 1f;
+
+    [Header("Hitstun")]
+    [Tooltip("Seconds a hit fighter can't act, before speed is added.")]
+    [SerializeField] private float hitstunBase = 0.1f;
+    [Tooltip("Extra seconds of hitstun per 1 m/s of launch speed.")]
+    [SerializeField] private float hitstunPerLaunchSpeed = 0.03f;
+    [SerializeField] private float maxHitstun = 1.2f;
+    [Tooltip("The same attacker can't hit this fighter again for this many seconds.")]
+    [SerializeField] private float sameAttackerRehitDelay = 0.25f;
+    [Tooltip("How fast a fighter can steer in the air once hitstun ends (m/s per second).")]
+    [SerializeField] private float knockbackAirControl = 20f;
+
+    [Header("Fighters passing each other")]
+    [Tooltip("Fighters don't block each other's bodies, like in Smash. Hits still land.")]
+    [SerializeField] private bool passThroughOtherFighters = true;
+    [Tooltip("Gentle push apart when two fighters stand in the same spot (m/s). 0 = off.")]
+    [SerializeField] private float softPushSpeed = 2.5f;
+    [SerializeField] private float softPushRange = 0.6f;
+    [Tooltip("Step into depth (z) when passing another fighter, so the models don't clip.")]
+    [SerializeField] private bool useDepthLanes = true;
+    [Tooltip("How far (z) each fighter steps aside when fully overlapping another.")]
+    [SerializeField] private float depthLaneOffset = 0.7f;
+    [Tooltip("Horizontal distance (x) at which fighters start stepping aside.")]
+    [SerializeField] private float depthLaneRange = 0.9f;
+    [Tooltip("How fast fighters step in and out of depth (m/s).")]
+    [SerializeField] private float depthLaneSpeed = 6f;
+
+    private static readonly List<Character> activeCharacters = new List<Character>();
+    private float hitstunEndTime = 0f;
+    private Character lastAttacker;
+    private float lastHitTime = -999f;
+    private float currentDepthOffset = 0f;
 
     public AudioClip hurtClip;
     public AudioClip attack1Clip;
@@ -111,6 +159,10 @@ public class Character : MonoBehaviour
 
     public bool CanAcceptActions => !isDead && !isKnockbackControlLocked;
 
+    public int FacingDirection => facingDirection >= 0 ? 1 : -1;
+
+    public bool IsInHitstun => isKnockbackControlLocked;
+
     public bool IsAttackAnimationActive()
     {
         if (animator == null)
@@ -186,7 +238,7 @@ public class Character : MonoBehaviour
 
     public virtual void Attack1()
     {
-        if (isDead || animator == null) return;
+        if (isDead || animator == null || isKnockbackControlLocked) return;
 
         if (isAttacking || isDodging || isHurt || isLanding)
         {
@@ -199,7 +251,7 @@ public class Character : MonoBehaviour
 
     public virtual void Attack2()
     {
-        if (isDead || animator == null) return;
+        if (isDead || animator == null || isKnockbackControlLocked) return;
 
         if (isAttacking || isDodging || isHurt || isLanding)
         {
@@ -207,8 +259,10 @@ public class Character : MonoBehaviour
             return;
         }
 
-        ExecuteAttack2();
-        LongDistanceAttack();
+        if (ExecuteAttack2())
+        {
+            LongDistanceAttack();
+        }
     }
 
     protected virtual void LongDistanceAttack()
@@ -216,9 +270,32 @@ public class Character : MonoBehaviour
         
     }
 
+    // Kept for older callers: the launch direction comes from where the attacker stands.
     public void TakeDamage(float dmg, Vector3 attackerPosition)
     {
-        if (isInvulnerable || isDead) return;
+        float directionX = transform.position.x - attackerPosition.x;
+        int dir = Mathf.Abs(directionX) > 0.01f ? (directionX > 0f ? 1 : -1) : -FacingDirection;
+        TakeHit(dmg, null, dir, -1f, 1f);
+    }
+
+    /// <summary>
+    /// Applies a Smash-style hit. Returns true if the hit landed.
+    /// knockbackDirectionX: +1 sends the fighter right, -1 left.
+    /// launchAngleDegrees: below 0 uses this fighter's default launch angle.
+    /// </summary>
+    public bool TakeHit(float dmg, Character attacker, int knockbackDirectionX, float launchAngleDegrees, float knockbackMultiplier)
+    {
+        if (isInvulnerable || isDead) return false;
+
+        // The same attacker can't land several hits in the same instant (stops the
+        // "both spam and fly up forever" loop and double hits from hand + foot hitboxes).
+        if (attacker != null && attacker == lastAttacker && Time.time - lastHitTime < sameAttackerRehitDelay)
+        {
+            return false;
+        }
+
+        lastAttacker = attacker;
+        lastHitTime = Time.time;
 
         queuedAttack = QueuedAttackType.None;
         isAttacking = false;
@@ -230,30 +307,52 @@ public class Character : MonoBehaviour
         ReproduceHurtClip();
         FlashRed();
         damageReceived += dmg;
-        ClearAllTriggers();
-        animator.SetTrigger(PARAM_HURT);
+        if (animator != null)
+        {
+            ClearAllTriggers();
+            animator.SetTrigger(PARAM_HURT);
+        }
 
-        ApplyKnockback(attackerPosition);
+        float launchSpeed = ApplyKnockback(dmg, knockbackDirectionX, launchAngleDegrees, knockbackMultiplier);
 
-        float hurtDuration = Mathf.Clamp(damageReceived * hurtDurationPerDamage, minHurtDuration, maxHurtDuration);
+        float hitstun = Mathf.Min(hitstunBase + launchSpeed * hitstunPerLaunchSpeed, maxHitstun);
+        hitstunEndTime = Time.time + hitstun;
+
+        float hurtDuration = Mathf.Clamp(hitstun, minHurtDuration, maxHurtDuration);
         if (animator != null)
         {
             float clipLen = GetAnimationClipLength("Hurt");
             if (clipLen > 0f && hurtDuration > 0f)
             {
-                previousAnimatorSpeed = animator.speed;
+                if (!isAnimatorSpeedOverridden)
+                {
+                    previousAnimatorSpeed = animator.speed;
+                    isAnimatorSpeedOverridden = true;
+                }
                 animator.speed = clipLen / hurtDuration;
             }
         }
         if (hurtRecoveryRoutine != null) StopCoroutine(hurtRecoveryRoutine);
         hurtRecoveryRoutine = StartCoroutine(EndHurtAfter(hurtDuration));
+        return true;
     }
 
     private IEnumerator EndHurtAfter(float duration)
     {
         yield return new WaitForSeconds(duration);
         isHurt = false;
+        RestoreAnimatorSpeed();
         hurtRecoveryRoutine = null;
+    }
+
+    private void RestoreAnimatorSpeed()
+    {
+        if (!isAnimatorSpeedOverridden) return;
+        isAnimatorSpeedOverridden = false;
+        if (animator != null)
+        {
+            animator.speed = previousAnimatorSpeed;
+        }
     }
 
     public float GetDamageReceived()
@@ -261,26 +360,28 @@ public class Character : MonoBehaviour
         return damageReceived;
     }
 
-    private void ApplyKnockback(Vector3 attackerPosition)
+    // Smash-style launch: speed grows with the damage the fighter has taken and with
+    // how strong the hit is, and it always points away from the attacker.
+    // The velocity is replaced (not added to), so hits never stack upward.
+    private float ApplyKnockback(float hitDamage, int directionX, float launchAngleDegrees, float knockbackMultiplier)
     {
-        if (rb == null) return;
+        if (rb == null) return 0f;
 
         isGrounded = false;
 
-        float directionX = transform.position.x - attackerPosition.x;
-        directionX = directionX >= 0f ? 1f : -1f;
+        float dir = directionX >= 0 ? 1f : -1f;
+        float angleDeg = launchAngleDegrees >= 0f ? launchAngleDegrees : defaultLaunchAngle;
+        float angle = angleDeg * Mathf.Deg2Rad;
 
-        float force = 0.2f * damageReceived;
-        float angle = 45f * Mathf.Deg2Rad;
+        // Stronger hits launch further: a 10 damage hit = 1x, a 7 damage hit = 0.85x.
+        float hitStrength = 0.5f + 0.05f * hitDamage;
+        float weight = Mathf.Max(0.1f, knockbackWeight);
+        float speed = (baseKnockback + damageReceived * knockbackGrowth) * hitStrength * knockbackMultiplier / weight;
+        speed = Mathf.Clamp(speed, 0f, maxKnockbackSpeed);
 
-        Vector3 knockbackDirection = new Vector3(
-            Mathf.Cos(angle) * directionX,
-            Mathf.Sin(angle),
-            0f
-        ).normalized;
-
-        rb.linearVelocity = Vector3.zero;
-        rb.AddForce(knockbackDirection * force, ForceMode.Impulse);
+        Vector3 launch = new Vector3(Mathf.Cos(angle) * dir, Mathf.Sin(angle), 0f) * speed;
+        rb.linearVelocity = launch;
+        return speed;
     }
 
 
@@ -354,6 +455,47 @@ public class Character : MonoBehaviour
             }
         }
         ignoredCollisionPairs.Clear();
+
+        // The dodge turned every pair back on, so keep bodies passing through each other.
+        IgnoreBodyCollisionsWithOtherFighters();
+    }
+
+    // Smash-style: fighters' solid bodies never block or stand on each other.
+    // Only solid (non-trigger) colliders are ignored, so hitboxes still detect hits.
+    private void IgnoreBodyCollisionsWithOtherFighters()
+    {
+        if (!passThroughOtherFighters) return;
+
+        Collider[] myColliders = GetComponentsInChildren<Collider>(includeInactive: true);
+        foreach (var other in activeCharacters)
+        {
+            if (other == null || other == this) continue;
+            Collider[] theirColliders = other.GetComponentsInChildren<Collider>(includeInactive: true);
+            foreach (var ca in myColliders)
+            {
+                if (ca == null || ca.isTrigger) continue;
+                foreach (var cb in theirColliders)
+                {
+                    if (cb == null || cb.isTrigger) continue;
+                    Physics.IgnoreCollision(ca, cb, true);
+                }
+            }
+        }
+    }
+
+    void OnEnable()
+    {
+        if (!activeCharacters.Contains(this)) activeCharacters.Add(this);
+    }
+
+    void OnDisable()
+    {
+        activeCharacters.Remove(this);
+    }
+
+    void Start()
+    {
+        IgnoreBodyCollisionsWithOtherFighters();
     }
 
     private void ClearAllTriggers()
@@ -460,6 +602,7 @@ private IEnumerator HitFlashCoroutine()
         if (isDead) return;
 
         ApplyHorizontalMovement();
+        ApplySoftPush();
 
         if (rb != null)
             rb.MoveRotation(desiredRotation);
@@ -470,9 +613,62 @@ private IEnumerator HitFlashCoroutine()
             animator.SetBool(PARAM_IS_WALKING, isWalking);
         }
 
+        UpdateDepthLane();
+
         Vector3 pos = rb.position;
-        pos.z = fixedZPosition;
+        pos.z = fixedZPosition + currentDepthOffset;
         rb.MovePosition(pos);
+    }
+
+    // Fighters that stand in the same spot are pushed apart gently, slower than
+    // walking speed, so you can still walk through someone but not stand inside them.
+    private void ApplySoftPush()
+    {
+        if (rb == null || softPushSpeed <= 0f || !isGrounded) return;
+
+        Vector3 vel = rb.linearVelocity;
+        foreach (var other in activeCharacters)
+        {
+            if (other == null || other == this || other.isDead) continue;
+
+            Vector3 otherPos = other.transform.position;
+            float dx = transform.position.x - otherPos.x;
+            if (Mathf.Abs(dx) >= softPushRange) continue;
+            if (Mathf.Abs(transform.position.y - otherPos.y) > 1.5f) continue;
+
+            float sign = Mathf.Abs(dx) > 0.001f ? Mathf.Sign(dx) : (GetInstanceID() < other.GetInstanceID() ? -1f : 1f);
+            float strength = 1f - Mathf.Abs(dx) / softPushRange;
+            vel.x += sign * softPushSpeed * strength;
+        }
+        rb.linearVelocity = vel;
+    }
+
+    // When two fighters overlap in x, each steps a little into depth (one toward
+    // the camera, one away) so they visibly pass each other instead of clipping.
+    private void UpdateDepthLane()
+    {
+        float target = 0f;
+
+        if (useDepthLanes && depthLaneRange > 0f)
+        {
+            float sum = 0f;
+            foreach (var other in activeCharacters)
+            {
+                if (other == null || other == this || other.isDead) continue;
+
+                Vector3 otherPos = other.transform.position;
+                float dx = Mathf.Abs(transform.position.x - otherPos.x);
+                if (dx >= depthLaneRange) continue;
+                if (Mathf.Abs(transform.position.y - otherPos.y) > 2f) continue;
+
+                float weight = 1f - dx / depthLaneRange;
+                float side = GetInstanceID() < other.GetInstanceID() ? 1f : -1f;
+                sum += side * weight;
+            }
+            target = Mathf.Clamp(sum, -1f, 1f) * depthLaneOffset;
+        }
+
+        currentDepthOffset = Mathf.MoveTowards(currentDepthOffset, target, depthLaneSpeed * Time.fixedDeltaTime);
     }
     public void ActivateHitboxByName(string hitboxName)
     {
@@ -512,10 +708,20 @@ private IEnumerator HitFlashCoroutine()
 
     void OnCollisionStay(Collision collision)
     {
+        if (isDead) return;
+
         if (collision.gameObject.CompareTag("Platform"))
         {
             foreach (ContactPoint c in collision.contacts)
                 if (Vector3.Dot(c.normal, Vector3.up) > 0.5f) { isGrounded = true; return; }
+        }
+
+        // A fighter knocked along the ground never "re-enters" it, so land here too,
+        // but only while not moving up (so a jump can't be cancelled by this).
+        if (collision.gameObject.CompareTag("Ground") && !isGrounded && rb != null && rb.linearVelocity.y <= 0.1f)
+        {
+            foreach (ContactPoint c in collision.contacts)
+                if (Vector3.Dot(c.normal, Vector3.up) > 0.5f) { Land(); return; }
         }
     }
 
@@ -541,6 +747,7 @@ private IEnumerator HitFlashCoroutine()
         isLanding = false;
         isInvulnerable = true;
         moveInput = Vector2.zero;
+        RestoreAnimatorSpeed();
         if (rb != null)
         {
             rb.linearVelocity = Vector3.zero;
@@ -593,6 +800,13 @@ private IEnumerator HitFlashCoroutine()
         damageReceived = 0;
         DeactivateAllHitboxes();
         moveInput = Vector2.zero;
+        isKnockbackTrajectoryActive = false;
+        isKnockbackControlLocked = false;
+        hitstunEndTime = 0f;
+        lastAttacker = null;
+        currentDepthOffset = 0f;
+        RestoreAnimatorSpeed();
+        IgnoreBodyCollisionsWithOtherFighters();
 
         animator.SetBool(PARAM_NEEDS_LANDING, false);
 
@@ -615,54 +829,42 @@ private IEnumerator HitFlashCoroutine()
         if (rb == null) return;
 
         Vector3 vel = rb.linearVelocity;
+        float targetX = moveInput.x * speed;
 
-        if (!isKnockbackControlLocked)
+        if (isKnockbackControlLocked)
         {
-            vel.x = moveInput.x * speed;
+            // Hitstun: no steering, the launch speed just fades out.
+            float decay = (isGrounded ? knockbackGroundFriction : knockbackAirDecay) * Time.fixedDeltaTime;
+            vel.x = Mathf.MoveTowards(vel.x, 0f, decay);
+        }
+        else if (isKnockbackTrajectoryActive && !isGrounded)
+        {
+            // Hitstun is over but the fighter is still flying: they can steer,
+            // but the launch momentum isn't wiped out in one frame.
+            vel.x = Mathf.MoveTowards(vel.x, targetX, knockbackAirControl * Time.fixedDeltaTime);
+        }
+        else
+        {
+            vel.x = targetX;
         }
 
+        vel.z = 0f;
         rb.linearVelocity = vel;
     }
 
     private void UpdateKnockbackState()
     {
-        if (!isKnockbackTrajectoryActive)
+        if (isKnockbackControlLocked && Time.time >= hitstunEndTime)
         {
-            return;
+            // Hitstun ends on a timer, not when the fighter starts falling.
+            isKnockbackControlLocked = false;
         }
 
-        if (rb == null)
+        if (!isKnockbackTrajectoryActive) return;
+
+        if (!isKnockbackControlLocked && (isGrounded || rb == null))
         {
             isKnockbackTrajectoryActive = false;
-            isKnockbackControlLocked = false;
-
-            if (animator != null)
-            {
-                animator.speed = previousAnimatorSpeed;
-            }
-
-            return;
-        }
-
-        if (isKnockbackControlLocked && rb.linearVelocity.y <= 0f)
-        {
-            isKnockbackControlLocked = false;
-
-            if (animator != null)
-            {
-                animator.speed = previousAnimatorSpeed;
-            }
-        }
-
-        if (isGrounded)
-        {
-            isKnockbackTrajectoryActive = false;
-            isKnockbackControlLocked = false;
-
-            if (animator != null)
-            {
-                animator.speed = previousAnimatorSpeed;
-            }
         }
     }
 
@@ -680,9 +882,9 @@ private IEnumerator HitFlashCoroutine()
         return deathDuration;
     }
 
-    private void ExecuteAttack1()
+    private bool ExecuteAttack1()
     {
-        if (isKnockbackControlLocked) return;
+        if (isKnockbackControlLocked) return false;
 
         lastAttackTime = Time.time;
         isAttacking = true;
@@ -701,11 +903,13 @@ private IEnumerator HitFlashCoroutine()
         {
             animator.SetTrigger(PARAM_ATTACK1_AIR);
         }
+
+        return true;
     }
 
-    private void ExecuteAttack2()
+    private bool ExecuteAttack2()
     {
-        if (isKnockbackControlLocked) return;
+        if (isKnockbackControlLocked) return false;
 
         lastAttackTime = Time.time;
         isAttacking = true;
@@ -724,6 +928,8 @@ private IEnumerator HitFlashCoroutine()
         {
             animator.SetTrigger(PARAM_ATTACK2_AIR);
         }
+
+        return true;
     }
 
     private void UpdateAttackState()
@@ -926,13 +1132,13 @@ private IEnumerator HitFlashCoroutine()
     {
         isGrounded = true;
         jumpsRemaining = 2;
-        isKnockbackTrajectoryActive = false;
-        isKnockbackControlLocked = false;
         isLanding = false;
 
-        if (animator != null)
+        // Landing ends the flight, but hitstun still runs out on its own timer,
+        // so a fighter hit along the ground can't act instantly.
+        if (!isKnockbackControlLocked)
         {
-            animator.speed = previousAnimatorSpeed;
+            isKnockbackTrajectoryActive = false;
         }
     }
 
