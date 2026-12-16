@@ -193,6 +193,10 @@ public class NavMeshEnemyAI : MonoBehaviour
         if (GameManager.Instance == null || !GameManager.Instance.IsSinglePlayer) return;
         if (agent == null || character == null) return;
 
+        // Time stands still while paused, so every cooldown check would pass each
+        // frame and the CPU would store jumps and attacks that fire on resume.
+        if (PauseMenuManager.IsPaused) return;
+
         ResolveTarget();
         UpdateReturnState();
 
