@@ -491,6 +491,10 @@ public class Character : MonoBehaviour
     void OnDisable()
     {
         activeCharacters.Remove(this);
+
+        // Disabling stops the coroutine that ends the hurt animation, so put the
+        // animator back to its normal speed here or it stays sped up.
+        RestoreAnimatorSpeed();
     }
 
     void Start()
