@@ -17,6 +17,7 @@ MemoryCaptures/
 # /Assets/AssetStoreTools*
 
 # ========== IDE ==========
+.vs/
 .vscode/
 .idea/
 *.csproj
@@ -42,3 +43,4 @@ Thumbs.db
 
 # ========== LOGS ==========
 *.log
+[Uu]pgrade[Ll]og*.htm
