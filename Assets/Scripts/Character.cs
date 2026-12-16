@@ -30,6 +30,10 @@ public class Character : MonoBehaviour
     private bool isKnockbackControlLocked = false;
     [SerializeField] private float dodgeInvulnerabilityFallbackDuration = 0.5f;
     [SerializeField] private float respawnInvulnerabilityDuration = 1.5f;
+    [Tooltip("The fighter blinks while respawn invincibility lasts.")]
+    [SerializeField] private bool blinkWhileRespawnInvulnerable = true;
+    [Tooltip("Seconds between each blink (shown, hidden, shown...).")]
+    [SerializeField] private float respawnBlinkInterval = 0.1f;
     [Header("Hurt Animation")]
     [SerializeField] private float minHurtDuration = 0.05f;
     [SerializeField] private float maxHurtDuration = 1f;
@@ -145,6 +149,8 @@ public class Character : MonoBehaviour
     private Coroutine hurtRecoveryRoutine;
     private Coroutine dodgeRoutine;
     private Coroutine passThroughRoutine;
+    private Coroutine respawnBlinkRoutine;
+    private Renderer[] blinkRenderers;
 
     private struct ColliderPair
     {
@@ -502,6 +508,7 @@ public class Character : MonoBehaviour
         // Disabling stops the coroutine that ends the hurt animation, so put the
         // animator back to its normal speed here or it stays sped up.
         RestoreAnimatorSpeed();
+        StopRespawnBlink();
     }
 
     void Start()
@@ -751,6 +758,7 @@ private IEnumerator HitFlashCoroutine()
         if (isDead) return;
         isDead = true;
         CancelTimedInvulnerability();
+        StopRespawnBlink();
         queuedAttack = QueuedAttackType.None;
         isAttacking = false;
         isDodging = false;
@@ -833,6 +841,56 @@ private IEnumerator HitFlashCoroutine()
         if (owner != null) owner.SpawnCharacter(this, false);
         if (MusicManager.Instance != null) MusicManager.Instance.PlayCharacterRespawn();
         StartTimedInvulnerability(respawnInvulnerabilityDuration);
+        StartRespawnBlink(respawnInvulnerabilityDuration);
+    }
+
+    // Blinks the fighter while it can't be hit after respawning. It uses
+    // forceRenderingOff rather than disabling renderers, because the camera
+    // treats a fighter with every renderer disabled as dead.
+    private void StartRespawnBlink(float duration)
+    {
+        StopRespawnBlink();
+        if (!blinkWhileRespawnInvulnerable || duration <= 0f) return;
+        respawnBlinkRoutine = StartCoroutine(RespawnBlinkCoroutine(duration));
+    }
+
+    private IEnumerator RespawnBlinkCoroutine(float duration)
+    {
+        blinkRenderers = GetComponentsInChildren<Renderer>(includeInactive: true);
+        float interval = Mathf.Max(0.02f, respawnBlinkInterval);
+        float endTime = Time.time + duration;
+        bool hidden = false;
+
+        while (Time.time < endTime)
+        {
+            hidden = !hidden;
+            SetRenderingHidden(hidden);
+            yield return new WaitForSeconds(interval);
+        }
+
+        SetRenderingHidden(false);
+        respawnBlinkRoutine = null;
+    }
+
+    private void StopRespawnBlink()
+    {
+        if (respawnBlinkRoutine != null)
+        {
+            StopCoroutine(respawnBlinkRoutine);
+            respawnBlinkRoutine = null;
+        }
+
+        SetRenderingHidden(false);
+    }
+
+    private void SetRenderingHidden(bool hidden)
+    {
+        if (blinkRenderers == null) return;
+
+        foreach (Renderer r in blinkRenderers)
+        {
+            if (r != null) r.forceRenderingOff = hidden;
+        }
     }
 
     private void ApplyHorizontalMovement()
