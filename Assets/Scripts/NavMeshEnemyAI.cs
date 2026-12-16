@@ -20,9 +20,17 @@ public class NavMeshEnemyAI : MonoBehaviour
     [SerializeField] private float visionDistance = 5f;
 
     [Header("Return To Platform")]
+    // Left empty, this falls back to the "Ground" layer. The AI is added with
+    // AddComponent at runtime, so nothing ever sets this in the Inspector.
     [SerializeField] private LayerMask groundLayerMask;
-    [SerializeField] private float platformCenterArriveDistance = 0.75f;
-    [SerializeField] private float platformNavMeshSampleRadius = 6f;
+    // How far inside the stage edge the CPU must be before it counts as back on stage.
+    [SerializeField] private float recoveryEdgeInset = 1f;
+    // Gap kept from the stage side while below the stage top, so the CPU rises past the edge instead of under it.
+    [SerializeField] private float recoveryEdgeClearance = 0.3f;
+    // The CPU jumps once its feet fall below the stage top plus this margin.
+    [SerializeField] private float recoveryJumpMargin = 0.25f;
+    // While on stage, the CPU stops walking this far from the edge instead of walking off.
+    [SerializeField] private float ledgeStopInset = 0.6f;
 
     [Header("Chase Offset")]
     [SerializeField] private float targetSideOffset = 0.6f;
@@ -41,6 +49,8 @@ public class NavMeshEnemyAI : MonoBehaviour
 
     private NavMeshAgent agent;
     private Character character;
+    private Rigidbody body;
+    private Collider bodyCollider;
     private Transform target;
     private Transform heartTarget;
 
@@ -51,8 +61,9 @@ public class NavMeshEnemyAI : MonoBehaviour
 
     private bool returningToPlatform;
     private bool hasMainPlatformCenter;
-    private Vector3 mainPlatformCenter;
-    private Vector3 mainPlatformNavPoint;
+    private float platformMinX;
+    private float platformMaxX;
+    private float platformTopY;
 
     private float headEscapeUntil;
     private float headEscapeDir;
@@ -67,6 +78,8 @@ public class NavMeshEnemyAI : MonoBehaviour
     {
         agent = GetComponent<NavMeshAgent>();
         character = GetComponent<Character>();
+        body = GetComponent<Rigidbody>();
+        bodyCollider = FindBodyCollider();
         CacheMainPlatformCenter();
 
         Debug.Log("[NavMeshEnemyAI] Awake - default difficulty: " + currentDifficulty);
@@ -126,8 +139,6 @@ public class NavMeshEnemyAI : MonoBehaviour
                 attackCooldown = 1.15f;
                 specialAttackChance = 0.2f;
                 visionDistance = 4.5f;
-                platformCenterArriveDistance = 0.9f;
-                platformNavMeshSampleRadius = 5.5f;
                 targetSideOffset = 0.45f;
                 headAlignThreshold = 0.12f;
                 headHeightThreshold = 0.45f;
@@ -157,8 +168,6 @@ public class NavMeshEnemyAI : MonoBehaviour
                 attackCooldown = 0.45f;
                 specialAttackChance = 0.65f;
                 visionDistance = 7.25f;
-                platformCenterArriveDistance = 0.55f;
-                platformNavMeshSampleRadius = 7.5f;
                 targetSideOffset = 0.9f;
                 headAlignThreshold = 0.2f;
                 headHeightThreshold = 0.6f;
@@ -190,6 +199,8 @@ public class NavMeshEnemyAI : MonoBehaviour
         if (returningToPlatform)
         {
             heartTarget = null;
+            HandleRecovery();
+            return;
         }
         else
         {
@@ -205,19 +216,9 @@ public class NavMeshEnemyAI : MonoBehaviour
             }
         }
 
-        Vector3 currentTargetPosition;
-        Transform currentTarget = null;
-
-        if (returningToPlatform && hasMainPlatformCenter)
-        {
-            currentTargetPosition = mainPlatformNavPoint;
-        }
-        else
-        {
-            currentTarget = heartTarget != null ? heartTarget : target;
-            if (currentTarget == null) return;
-            currentTargetPosition = currentTarget.position;
-        }
+        Transform currentTarget = heartTarget != null ? heartTarget : target;
+        if (currentTarget == null) return;
+        Vector3 currentTargetPosition = currentTarget.position;
 
         if (!agent.isOnNavMesh)
         {
@@ -309,6 +310,7 @@ public class NavMeshEnemyAI : MonoBehaviour
             moveX = Mathf.Abs(deltaX) > 0.1f ? Mathf.Sign(deltaX) : 0f;
         }
 
+        moveX = StopAtLedge(moveX);
         character.Move(new Vector2(moveX, 0f));
 
         if (!retreating && !escapingHead && ShouldJumpTowardsTarget(currentTargetPosition, returningToPlatform) && Time.time >= nextJumpTime)
@@ -380,26 +382,106 @@ public class NavMeshEnemyAI : MonoBehaviour
             return;
         }
 
-        bool isOffNavMesh = !NavMesh.SamplePosition(transform.position, out _, 0.5f, NavMesh.AllAreas);
-
-        float verticalDrop = transform.position.y - mainPlatformCenter.y;
-        bool isFallingTooLow = verticalDrop < -0.5f;
+        Vector3 feet = GetFeetPosition();
+        bool outsideStageX = feet.x < platformMinX || feet.x > platformMaxX;
+        bool belowStageTop = feet.y < platformTopY - 0.5f;
 
         if (returningToPlatform)
         {
-            float distToCenter = Vector2.Distance(
-                new Vector2(transform.position.x, transform.position.y),
-                new Vector2(mainPlatformCenter.x, mainPlatformCenter.y)
-            );
+            bool safelyInside =
+                feet.x >= platformMinX + recoveryEdgeInset &&
+                feet.x <= platformMaxX - recoveryEdgeInset;
+            bool onOrAboveTop = feet.y >= platformTopY - 0.1f;
 
-            if (distToCenter <= platformCenterArriveDistance)
+            if (safelyInside && onOrAboveTop)
                 returningToPlatform = false;
+        }
+        else if (outsideStageX || belowStageTop)
+        {
+            returningToPlatform = true;
+        }
+    }
+
+    // Off stage: drift back toward the stage and spend the jump and double jump
+    // only once the CPU is falling at or below the stage top, so they are not
+    // wasted on the way up. Below the stage top it lines up just outside the
+    // edge first, so it rises past the side of the stage instead of hitting its underside.
+    private void HandleRecovery()
+    {
+        Vector3 feet = GetFeetPosition();
+        float halfWidth = bodyCollider != null ? bodyCollider.bounds.extents.x : 0.3f;
+        float stageMidX = (platformMinX + platformMaxX) * 0.5f;
+        bool onRightSide = feet.x >= stageMidX;
+        bool belowTop = feet.y < platformTopY;
+
+        float targetX;
+        if (belowTop)
+        {
+            float clearance = halfWidth + recoveryEdgeClearance;
+            targetX = onRightSide ? platformMaxX + clearance : platformMinX - clearance;
         }
         else
         {
-            if (isOffNavMesh || isFallingTooLow)
-                returningToPlatform = true;
+            // Aim a bit past the "back on stage" line so the CPU always crosses it.
+            float landingInset = recoveryEdgeInset + 0.5f;
+            targetX = onRightSide ? platformMaxX - landingInset : platformMinX + landingInset;
         }
+
+        float deltaX = targetX - feet.x;
+        float moveX = Mathf.Abs(deltaX) > 0.1f ? Mathf.Sign(deltaX) : 0f;
+        character.Move(new Vector2(moveX, 0f));
+
+        if (!character.CanAcceptActions || Time.time < nextJumpTime) return;
+
+        // Only jump while beside the stage: over it there is nothing to recover
+        // from, and under it a jump would hit the stage's underside.
+        bool besideStage = feet.x < platformMinX - halfWidth || feet.x > platformMaxX + halfWidth;
+        bool lowEnough = feet.y < platformTopY + recoveryJumpMargin;
+        bool falling = body == null || body.linearVelocity.y <= 0.5f;
+
+        if (besideStage && lowEnough && falling)
+        {
+            character.Jump();
+            nextJumpTime = Time.time + jumpCooldown;
+        }
+    }
+
+    // Keeps the CPU from walking off the stage on its own while it chases or retreats.
+    private float StopAtLedge(float moveX)
+    {
+        if (!hasMainPlatformCenter || moveX == 0f) return moveX;
+
+        Vector3 feet = GetFeetPosition();
+        if (moveX > 0f && feet.x >= platformMaxX - ledgeStopInset) return 0f;
+        if (moveX < 0f && feet.x <= platformMinX + ledgeStopInset) return 0f;
+        return moveX;
+    }
+
+    // The character prefabs put their pivot in different places (Joker's sits
+    // mid-body, Batman's and Red Hood's at the feet), so read the feet from the
+    // body collider instead of transform.position.
+    private Vector3 GetFeetPosition()
+    {
+        if (bodyCollider != null && bodyCollider.enabled)
+        {
+            Bounds b = bodyCollider.bounds;
+            return new Vector3(b.center.x, b.min.y, b.center.z);
+        }
+
+        return transform.position;
+    }
+
+    private Collider FindBodyCollider()
+    {
+        Collider own = GetComponent<Collider>();
+        if (own != null && !own.isTrigger) return own;
+
+        foreach (Collider c in GetComponentsInChildren<Collider>())
+        {
+            if (!c.isTrigger) return c;
+        }
+
+        return null;
     }
 
     private bool HasLineOfSight(Transform currentTarget)
@@ -460,12 +542,15 @@ public class NavMeshEnemyAI : MonoBehaviour
         float bestArea = -1f;
         Bounds bestBounds = default;
 
-        int mask = groundLayerMask.value;
+        int mask = groundLayerMask.value != 0 ? groundLayerMask.value : LayerMask.GetMask("Ground");
 
         for (int i = 0; i < colliders.Length; i++)
         {
             Collider col = colliders[i];
-            if (((1 << col.gameObject.layer) & mask) == 0)
+            if (col.isTrigger) continue;
+
+            bool onGroundLayer = ((1 << col.gameObject.layer) & mask) != 0;
+            if (!onGroundLayer && !col.CompareTag("Ground"))
                 continue;
 
             Bounds bounds = col.bounds;
@@ -486,12 +571,9 @@ public class NavMeshEnemyAI : MonoBehaviour
         }
 
         hasMainPlatformCenter = true;
-        mainPlatformCenter = bestBounds.center;
-
-        if (NavMesh.SamplePosition(mainPlatformCenter, out NavMeshHit hit, platformNavMeshSampleRadius, NavMesh.AllAreas))
-            mainPlatformNavPoint = hit.position;
-        else
-            mainPlatformNavPoint = mainPlatformCenter;
+        platformMinX = bestBounds.min.x;
+        platformMaxX = bestBounds.max.x;
+        platformTopY = bestBounds.max.y;
     }
 
     private float HorizontalDistance(Vector3 a, Vector3 b)
