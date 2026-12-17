@@ -6,6 +6,9 @@ using TMPro;
 
 // Pause menu, keyboard and controller only.
 // - Escape (or a controller's Start) opens and closes it.
+// - Each player chooses and goes back with their own buttons: Player 1 C / V,
+//   Player 2 left / right click (only the mouse buttons, never the pointer),
+//   or their controller. Enter and Escape work for whoever holds the menu.
 // - The options look and sound like the main menu (MenuOptionStyle).
 // - One player drives it at a time (MenuPlayerLock): the first player to press
 //   one of their menu keys takes it; the other player can take over after the
@@ -156,8 +159,8 @@ public class PauseMenuManager : MonoBehaviour
             return false;
 
         bool start = MenuInput.StartPressed(slot);
-        bool back = MenuInput.GamepadBackPressed(slot);
-        bool confirm = MenuInput.GamepadConfirmPressed(slot);
+        bool back = MenuInput.BackPressed(slot);
+        bool confirm = MenuInput.ConfirmPressed(slot);
         bool up = MenuInput.UpPressed(slot);
         bool down = MenuInput.DownPressed(slot);
 

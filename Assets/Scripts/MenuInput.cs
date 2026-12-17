@@ -9,9 +9,12 @@ using UnityEngine.InputSystem.Controls;
 // - Player 2: Up/Left arrow up, Down/Right arrow down, plus Player 2's controller.
 // - Controller: d-pad or left stick to move, bottom button to choose,
 //   right button to go back, Start/Options to open or close the pause menu.
+// - Choose / go back: Player 1 with C / V, Player 2 with the left / right mouse
+//   button (the same buttons they attack with), each only while that player
+//   plays on the keyboard and mouse.
 // Enter and Escape are on the shared keyboard, so they belong to whichever
 // keyboard player holds the menu (see SharedKeyboardSlot).
-// The mouse is never used.
+// The mouse is never a pointer: only its two buttons count, as Player 2's keys.
 public static class MenuInput
 {
     public static bool UsesKeyboard(Player.PlayerSlot slot)
@@ -71,6 +74,57 @@ public static class MenuInput
             || AnyGamepadPressed(slot, g => g.leftStick.down)
             || AnyGamepadPressed(slot, g => g.dpad.right)
             || AnyGamepadPressed(slot, g => g.leftStick.right);
+    }
+
+    public static bool UsesMouse(Player.PlayerSlot slot)
+    {
+        Mouse mouse = Mouse.current;
+        if (mouse == null)
+            return false;
+
+        foreach (InputDevice device in PlayerInputDeviceRouter.GetDevicesForPlayer(slot))
+        {
+            if (device == mouse)
+                return true;
+        }
+
+        return false;
+    }
+
+    // The player's own choose button: C for Player 1, left click for Player 2,
+    // or the controller's bottom button.
+    public static bool ConfirmPressed(Player.PlayerSlot slot)
+    {
+        if (slot == Player.PlayerSlot.Player1)
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && UsesKeyboard(slot) && keyboard.cKey.wasPressedThisFrame)
+                return true;
+        }
+        else if (UsesMouse(slot) && Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            return true;
+        }
+
+        return GamepadConfirmPressed(slot);
+    }
+
+    // The player's own back button: V for Player 1, right click for Player 2,
+    // or the controller's right button.
+    public static bool BackPressed(Player.PlayerSlot slot)
+    {
+        if (slot == Player.PlayerSlot.Player1)
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && UsesKeyboard(slot) && keyboard.vKey.wasPressedThisFrame)
+                return true;
+        }
+        else if (UsesMouse(slot) && Mouse.current.rightButton.wasPressedThisFrame)
+        {
+            return true;
+        }
+
+        return GamepadBackPressed(slot);
     }
 
     // Controller bottom button (A / Cross).

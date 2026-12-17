@@ -16,11 +16,21 @@ using TMPro;
 // Select > Stage Select > Rematch), the screen fades to black and the game goes
 // there. A confirmed icon stops and locks; the player's back button unlocks it.
 //
-// Single player: only Player 1 chooses; Player 2's keys and controller do
-// nothing.
+// Single player: only Player 1 chooses; Player 2's keys, clicks and
+// controller do nothing.
 //
-// The menu is keyboard and controller only: its canvas has no raycaster, so
-// the mouse can't hover or click it, and the cursor stays hidden.
+// Buttons, the same as each player's attack buttons in the fight:
+// - Player 1: W/S to move, C to confirm, V to go back.
+// - Player 2: Up/Down arrows to move, left click to confirm, right click to
+//   go back.
+// - Controllers: D-pad or left stick, bottom button confirms, right button
+//   goes back.
+// - Enter and Escape are shared keys: they confirm and go back for whichever
+//   player used the menu last (Player 1 until Player 2 does anything).
+//
+// The mouse only works as Player 2's two buttons: its canvas has no raycaster,
+// so pointing at or clicking an option does nothing, and the cursor stays
+// hidden.
 public class WinnerScreenUI : MonoBehaviour
 {
     private const int PlayerCount = 2;
@@ -77,13 +87,13 @@ public class WinnerScreenUI : MonoBehaviour
     [SerializeField] private Key player1BackKey = Key.V;
     [SerializeField] private Key player2UpKey = Key.UpArrow;
     [SerializeField] private Key player2DownKey = Key.DownArrow;
-    [SerializeField] private Key player2ConfirmKey = Key.Enter;
-    [SerializeField] private Key player2ConfirmKeyAlt = Key.NumpadEnter;
-    [SerializeField] private Key player2BackKey = Key.Backspace;
-    [Tooltip("Single player only: Player 1 can also confirm with this key (Enter, as in the main menu).")]
-    [SerializeField] private Key singlePlayerConfirmKey = Key.Enter;
-    [Tooltip("Single player only: Player 1 can also go back with this key.")]
-    [SerializeField] private Key singlePlayerBackKey = Key.Escape;
+    [Tooltip("Player 2 confirms with the left mouse button and goes back with the right one.")]
+    [SerializeField] private bool player2UsesMouseButtons = true;
+    [Tooltip("Shared key: confirms for the player who used the menu last.")]
+    [SerializeField] private Key sharedConfirmKey = Key.Enter;
+    [SerializeField] private Key sharedConfirmKeyAlt = Key.NumpadEnter;
+    [Tooltip("Shared key: goes back for the player who used the menu last.")]
+    [SerializeField] private Key sharedBackKey = Key.Escape;
 
     private class PlayerCursor
     {
@@ -103,6 +113,9 @@ public class WinnerScreenUI : MonoBehaviour
     private bool isShowing;
     private bool isLoading;
     private float inputUnlockTime;
+
+    // Who Enter and Escape count for: the last player to use their own buttons.
+    private int lastActivePlayer = Player1;
 
     private bool IsSinglePlayer => GameManager.Instance != null && GameManager.Instance.IsSinglePlayer;
 
@@ -134,6 +147,7 @@ public class WinnerScreenUI : MonoBehaviour
         bool singlePlayer = IsSinglePlayer;
         cursors[Player1].active = true;
         cursors[Player2].active = !singlePlayer;
+        lastActivePlayer = Player1;
 
         for (int p = 0; p < PlayerCount; p++)
         {
@@ -196,19 +210,20 @@ public class WinnerScreenUI : MonoBehaviour
             down = KeyPressed(keyboard, player1DownKey);
             confirm = KeyPressed(keyboard, player1ConfirmKey);
             back = KeyPressed(keyboard, player1BackKey);
-
-            if (IsSinglePlayer)
-            {
-                confirm |= KeyPressed(keyboard, singlePlayerConfirmKey);
-                back |= KeyPressed(keyboard, singlePlayerBackKey);
-            }
         }
         else
         {
             up = KeyPressed(keyboard, player2UpKey);
             down = KeyPressed(keyboard, player2DownKey);
-            confirm = KeyPressed(keyboard, player2ConfirmKey) || KeyPressed(keyboard, player2ConfirmKeyAlt);
-            back = KeyPressed(keyboard, player2BackKey);
+            confirm = false;
+            back = false;
+
+            Mouse mouse = Mouse.current;
+            if (player2UsesMouseButtons && mouse != null)
+            {
+                confirm = mouse.leftButton.wasPressedThisFrame;
+                back = mouse.rightButton.wasPressedThisFrame;
+            }
         }
 
         if (gamepad != null)
@@ -217,6 +232,17 @@ public class WinnerScreenUI : MonoBehaviour
             down |= gamepad.dpad.down.wasPressedThisFrame || gamepad.leftStick.down.wasPressedThisFrame;
             confirm |= gamepad.buttonSouth.wasPressedThisFrame;
             back |= gamepad.buttonEast.wasPressedThisFrame;
+        }
+
+        if (up || down || confirm || back)
+        {
+            lastActivePlayer = player;
+        }
+        else if (player == lastActivePlayer)
+        {
+            // Enter and Escape are on the shared keyboard.
+            confirm = KeyPressed(keyboard, sharedConfirmKey) || KeyPressed(keyboard, sharedConfirmKeyAlt);
+            back = KeyPressed(keyboard, sharedBackKey);
         }
 
         if (back)
