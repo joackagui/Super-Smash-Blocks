@@ -13,7 +13,7 @@ public class Hitbox : MonoBehaviour
     [Header("Knockback")]
     [Tooltip("Multiplies how far this hitbox launches. 1 = normal.")]
     [SerializeField] private float knockbackMultiplier = 1f;
-    [Tooltip("Launch angle in degrees for this hitbox. Below 0 uses the fighter's default angle.")]
+    [Tooltip("Launch angle in degrees for this hitbox. Below 0 uses the angle of the attack being done (set on the fighter).")]
     [SerializeField] private float launchAngleOverride = -1f;
     [Tooltip("Extra reach in depth (z), so hits still land while fighters step aside to pass each other.")]
     [SerializeField] private float depthReach = 1f;
@@ -91,8 +91,27 @@ public class Hitbox : MonoBehaviour
 
         // Like in Smash, the hit sends the target the way the attacker is facing,
         // so it works even when the two fighters overlap or have passed each other.
-        int direction = ownerCharacter.FacingDirection;
-        if (target.TakeHit(damage, ownerCharacter, direction, launchAngleOverride, knockbackMultiplier))
+        AttackKnockback attackKnockback = ownerCharacter.GetCurrentAttackKnockback();
+        if (launchAngleOverride >= 0f && attackKnockback != null)
+        {
+            attackKnockback = new AttackKnockback(
+                launchAngleOverride,
+                attackKnockback.baseKnockback,
+                attackKnockback.knockbackGrowth,
+                attackKnockback.damageMultiplier);
+        }
+
+        HitData hit = new HitData
+        {
+            damage = damage,
+            attacker = ownerCharacter,
+            directionX = ownerCharacter.FacingDirection,
+            knockback = attackKnockback,
+            knockbackMultiplier = knockbackMultiplier,
+            attackerFreezes = true
+        };
+
+        if (target.TakeHit(hit))
         {
             hitTargets.Add(target);
         }

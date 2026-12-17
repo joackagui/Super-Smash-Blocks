@@ -130,7 +130,8 @@ Input is managed with Unity's Input System through the assets in `Assets/Inputs/
 | --- | --- |
 | `Move` / `Movement` | Horizontal movement |
 | `Left` / `Right` | Digital movement alternatives |
-| `Jump` / `Up` | Jump |
+| `Jump` / `Up` | Jump (holding Up also steers a launch) |
+| `Down` | Fast fall in the air (also steers a launch) |
 | `Action1` | Primary attack |
 | `Action2` | Secondary / special attack |
 | `Dodge` | Evasive movement |
@@ -146,7 +147,8 @@ Each player uses separate input assets, which makes it easier to route controls 
 
 - Movement and jumping
 - Combo attacks
-- Damage and knockback
+- Damage and Smash-style knockback (per-attack launch angles, hitlag, hitstun, directional influence, launch steering, fast fall)
+- Push box so fighters can't walk through each other (dodge rolls still pass through)
 - Dodge and temporary invulnerability
 - Death and respawn
 - Intro (`Intro`) and victory (`Exit`) animation playback

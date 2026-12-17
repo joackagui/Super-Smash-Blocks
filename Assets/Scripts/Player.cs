@@ -24,6 +24,8 @@ public class Player : MonoBehaviour
     private InputAction moveAction;
     private InputAction leftAction;
     private InputAction rightAction;
+    private InputAction upAction;
+    private InputAction downAction;
     private InputAction jumpAction;
     private InputAction attack1Action;
     private InputAction attack2Action;
@@ -324,6 +326,8 @@ public class Player : MonoBehaviour
         moveAction = map.FindAction("Move", false) ?? map.FindAction("Movement", false);
         leftAction = map.FindAction("Left", false);
         rightAction = map.FindAction("Right", false);
+        upAction = map.FindAction("Up", false);
+        downAction = map.FindAction("Down", false);
         jumpAction = map.FindAction("Jump", false) ?? map.FindAction("Up", false);
         attack1Action = map.FindAction("Action1", false);
         attack2Action = map.FindAction("Action2", false);
@@ -363,6 +367,8 @@ public class Player : MonoBehaviour
         SetActionState(moveAction, enable);
         SetActionState(leftAction, enable);
         SetActionState(rightAction, enable);
+        SetActionState(upAction, enable);
+        SetActionState(downAction, enable);
         SetActionState(jumpAction, enable);
         SetActionState(attack1Action, enable);
         SetActionState(attack2Action, enable);
@@ -406,7 +412,12 @@ public class Player : MonoBehaviour
             }
         }
 
-        return new Vector2(Mathf.Clamp(axisX, -1f, 1f), 0f);
+        // Up/Down are used for fast fall (Down in the air) and for bending a
+        // launch when hit (directional influence). Up still jumps as before.
+        float up = upAction != null && upAction.IsPressed() ? 1f : 0f;
+        float down = downAction != null && downAction.IsPressed() ? 1f : 0f;
+
+        return new Vector2(Mathf.Clamp(axisX, -1f, 1f), up - down);
     }
 
     private void RefreshDamageText()

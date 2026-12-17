@@ -99,7 +99,16 @@ public class Batarang : MonoBehaviour
             // Knock the target the way the batarang is flying.
             float travelX = rb != null && Mathf.Abs(rb.linearVelocity.x) > 0.01f ? rb.linearVelocity.x : launchDirection.x;
             int directionX = travelX >= 0f ? 1 : -1;
-            if (!character.TakeHit(damage, owner, directionX, -1f, 1f))
+            HitData hit = new HitData
+            {
+                damage = damage,
+                attacker = owner,
+                directionX = directionX,
+                knockback = owner != null ? owner.GetProjectileKnockback() : null,
+                knockbackMultiplier = 1f,
+                attackerFreezes = false
+            };
+            if (!character.TakeHit(hit))
             {
                 // Dodged or invulnerable: the batarang flies on.
                 return;
