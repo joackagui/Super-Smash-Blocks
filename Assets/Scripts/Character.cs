@@ -29,6 +29,14 @@ public class Character : MonoBehaviour
     private bool isKnockbackTrajectoryActive = false;
     private bool isKnockbackControlLocked = false;
     [SerializeField] private float dodgeInvulnerabilityFallbackDuration = 0.5f;
+    [Tooltip("Seconds after a dodge ends before the fighter can dodge again.")]
+    [SerializeField] private float dodgeCooldown = 0.35f;
+    [Tooltip("Seconds with nothing under the feet before a fighter counts as falling (walking off an edge).")]
+    [SerializeField] private float leaveGroundDelay = 0.08f;
+    private float nextDodgeTime = 0f;
+    private bool airDodgeUsed = false;
+    private float noGroundSince = -1f;
+    private static readonly Collider[] groundProbeHits = new Collider[8];
     [SerializeField] private float respawnInvulnerabilityDuration = 1.5f;
     [Tooltip("The fighter blinks while respawn invincibility lasts.")]
     [SerializeField] private bool blinkWhileRespawnInvulnerable = true;
@@ -54,18 +62,20 @@ public class Character : MonoBehaviour
     [SerializeField] private float maxLaunchSpeed = 90f;
 
     [Header("Knockback per attack")]
+    // Damage = hand 7% or foot 10%, times each attack's Damage Multiplier.
+    // Specials hit about twice as hard as the jab, like Smash's smash attacks.
     [Tooltip("First hit of the ground combo (Attack 1 on the ground). Weak, sets up the next hit.")]
     [SerializeField] private AttackKnockback groundAttack1 = new AttackKnockback(35f, 15f, 50f);
     [Tooltip("Second hit of the ground combo. Finisher, sends further.")]
     [SerializeField] private AttackKnockback groundAttack2 = new AttackKnockback(40f, 30f, 85f);
     [Tooltip("Attack 1 in the air.")]
-    [SerializeField] private AttackKnockback airAttack = new AttackKnockback(45f, 25f, 80f);
+    [SerializeField] private AttackKnockback airAttack = new AttackKnockback(45f, 25f, 80f, 1.2f);
     [Tooltip("First special on the ground (Attack 2). Strong, like a smash attack: the main kill move.")]
-    [SerializeField] private AttackKnockback specialGround1 = new AttackKnockback(38f, 40f, 105f);
+    [SerializeField] private AttackKnockback specialGround1 = new AttackKnockback(38f, 40f, 105f, 1.8f);
     [Tooltip("Second special on the ground. Launches more upward.")]
-    [SerializeField] private AttackKnockback specialGround2 = new AttackKnockback(65f, 40f, 100f);
+    [SerializeField] private AttackKnockback specialGround2 = new AttackKnockback(65f, 40f, 100f, 2f);
     [Tooltip("Special in the air (Attack 2 in the air).")]
-    [SerializeField] private AttackKnockback specialAir = new AttackKnockback(40f, 35f, 95f);
+    [SerializeField] private AttackKnockback specialAir = new AttackKnockback(40f, 35f, 95f, 1.6f);
     [Tooltip("Projectiles this fighter throws (Batman's batarang).")]
     [SerializeField] private AttackKnockback projectileKnockback = new AttackKnockback(35f, 20f, 50f);
 
@@ -206,6 +216,7 @@ public class Character : MonoBehaviour
     public void SetOwner(Player player) { owner = player; }
 
     public bool CanAcceptActions => !isDead && !isKnockbackControlLocked;
+    public bool IsDead => isDead;
 
     public int FacingDirection => facingDirection >= 0 ? 1 : -1;
 
@@ -561,6 +572,7 @@ public class Character : MonoBehaviour
         }
 
         isGrounded = launch.y <= 0.01f && isGrounded;
+        airDodgeUsed = false;
         launchVelocity = launch;
         launchAirSteer = 0f;
         rb.linearVelocity = launch;
@@ -617,6 +629,15 @@ public class Character : MonoBehaviour
     {
         if (isDead || animator == null || isAttacking || isDodging || isHurt || isLanding) return;
 
+        // Like Smash: a short wait between dodges, and one air dodge until the
+        // fighter lands or gets hit, so dodges can't be chained forever.
+        if (Time.time < nextDodgeTime) return;
+        if (!isGrounded)
+        {
+            if (airDodgeUsed) return;
+            airDodgeUsed = true;
+        }
+
         queuedAttack = QueuedAttackType.None;
         isAttacking = false;
         isDodging = true;
@@ -634,6 +655,7 @@ public class Character : MonoBehaviour
     {
         yield return new WaitForSeconds(duration);
         isDodging = false;
+        nextDodgeTime = Time.time + dodgeCooldown;
         dodgeRoutine = null;
     }
 
@@ -858,6 +880,7 @@ private IEnumerator HitFlashCoroutine()
             }
         }
 
+        UpdateGroundedFromProbe();
         ApplyLaunchDecay();
         ApplyHorizontalMovement();
         ApplyFallGravity();
@@ -875,6 +898,61 @@ private IEnumerator HitFlashCoroutine()
         KeepOnFightPlane(0f);
 
         if (CheckBlastZoneCrossed()) return;
+    }
+
+    // isGrounded is set by landing, but nothing used to clear it when the fighter
+    // walked off an edge or a platform. This looks just under the feet each
+    // physics step; with no ground or platform there for a moment, the fighter
+    // is falling: air animation, air attacks, fall gravity and fast fall.
+    // Walking off keeps only the double jump, like Smash.
+    private void UpdateGroundedFromProbe()
+    {
+        if (!isGrounded || bodyCollider == null || !bodyCollider.enabled)
+        {
+            noGroundSince = -1f;
+            return;
+        }
+
+        if (HasGroundUnderFeet())
+        {
+            noGroundSince = -1f;
+            return;
+        }
+
+        if (noGroundSince < 0f)
+        {
+            noGroundSince = Time.time;
+            return;
+        }
+
+        if (Time.time - noGroundSince < leaveGroundDelay) return;
+
+        noGroundSince = -1f;
+        isGrounded = false;
+        jumpsRemaining = Mathf.Min(jumpsRemaining, 1);
+    }
+
+    private bool HasGroundUnderFeet()
+    {
+        Bounds b = bodyCollider.bounds;
+        Vector3 center = new Vector3(b.center.x, b.min.y - 0.05f, b.center.z);
+        Vector3 halfExtents = new Vector3(Mathf.Max(0.05f, b.extents.x * 0.9f), 0.12f, Mathf.Max(0.05f, b.extents.z * 0.9f));
+        int count = Physics.OverlapBoxNonAlloc(center, halfExtents, groundProbeHits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+
+        for (int i = 0; i < count; i++)
+        {
+            Collider c = groundProbeHits[i];
+            if (c == null) continue;
+            if (IsGroundObject(c.gameObject)) return true;
+            if (c.attachedRigidbody != null && IsGroundObject(c.attachedRigidbody.gameObject)) return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsGroundObject(GameObject go)
+    {
+        return go.CompareTag("Ground") || go.CompareTag("Platform");
     }
 
     // Keeps the fighter on its own z (no stepping into depth) and applies the push box.
@@ -1083,7 +1161,7 @@ private IEnumerator HitFlashCoroutine()
         if (collision.gameObject.CompareTag("Platform"))
         {
             foreach (ContactPoint c in collision.contacts)
-                if (Vector3.Dot(c.normal, Vector3.up) > 0.5f) { isGrounded = true; return; }
+                if (Vector3.Dot(c.normal, Vector3.up) > 0.5f && (isGrounded || rb == null || rb.linearVelocity.y <= 0.1f)) { if (!isGrounded) Land(); return; }
         }
 
         // A fighter knocked along the ground never "re-enters" it, so land here too,
@@ -1161,8 +1239,13 @@ private IEnumerator HitFlashCoroutine()
     private void Respawn()
     {
         isDead = false;
-        isGrounded = true;
+        // The respawn point is above the stage, so the fighter starts falling
+        // and lands normally (air animation, air attacks, fast fall).
+        isGrounded = false;
         jumpsRemaining = 2;
+        airDodgeUsed = false;
+        nextDodgeTime = 0f;
+        noGroundSince = -1f;
         isAttacking = false;
         isDodging = false;
         isHurt = false;
@@ -1558,6 +1641,8 @@ private IEnumerator HitFlashCoroutine()
         isGrounded = true;
         jumpsRemaining = 2;
         isLanding = false;
+        airDodgeUsed = false;
+        noGroundSince = -1f;
 
         // Landing ends the flight, but hitstun still runs out on its own timer,
         // so a fighter hit along the ground can't act instantly.
