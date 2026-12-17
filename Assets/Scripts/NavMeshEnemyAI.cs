@@ -91,6 +91,19 @@ public class NavMeshEnemyAI : MonoBehaviour
     private float retreatDir;
     private float nextRetreatTime;
 
+    [Header("Ledges and Floating Platforms")]
+    [Tooltip("Seconds the CPU hangs on a ledge before acting (normal / easy).")]
+    [SerializeField] private Vector2 ledgeWaitRange = new Vector2(0.25f, 0.8f);
+    [Tooltip("Seconds the CPU hangs on a ledge before acting on Hard.")]
+    [SerializeField] private Vector2 ledgeWaitRangeHard = new Vector2(0.15f, 0.4f);
+    [Tooltip("Drop through a floating platform when the target is at least this far below.")]
+    [SerializeField] private float platformDropHeight = 1f;
+    [Tooltip("...and no further away sideways than this.")]
+    [SerializeField] private float platformDropMaxDistance = 6f;
+
+    private float ledgeDecisionTime = -1f;
+    private int ledgeChoice;
+
     private EnemyDifficulty currentDifficulty = EnemyDifficulty.Normal;
     private float targetInReachSince = -1f;
 
@@ -217,6 +230,16 @@ public class NavMeshEnemyAI : MonoBehaviour
         if (PauseMenuManager.IsPausedOrJustResumed) return;
 
         ResolveTarget();
+
+        // Hanging on a ledge: wait a moment like a player would, then climb up,
+        // jump up or attack from the ledge. Recovery logic stays out of it.
+        if (character.IsHangingOnLedge)
+        {
+            HandleLedgeHang();
+            return;
+        }
+        ledgeDecisionTime = -1f;
+
         UpdateReturnState();
 
         if (returningToPlatform)
@@ -243,13 +266,14 @@ public class NavMeshEnemyAI : MonoBehaviour
         if (currentTarget == null) return;
         Vector3 currentTargetPosition = currentTarget.position;
 
+        // On a floating platform there is no NavMesh under the CPU. Steering
+        // only reads deltaX, so it keeps playing and simply skips the agent.
         if (!agent.isOnNavMesh)
-        {
             TrySnapToNavMesh();
-            if (!agent.isOnNavMesh) return;
-        }
+        bool onNavMesh = agent.isOnNavMesh;
 
-        agent.nextPosition = transform.position;
+        if (onNavMesh)
+            agent.nextPosition = transform.position;
 
         float deltaX = currentTargetPosition.x - transform.position.x;
 
@@ -313,7 +337,8 @@ public class NavMeshEnemyAI : MonoBehaviour
                 offsetTarget.x += dir * targetSideOffset;
             }
 
-            agent.SetDestination(offsetTarget);
+            if (onNavMesh)
+                agent.SetDestination(offsetTarget);
             nextRetargetTime = Time.time + retargetInterval;
         }
 
@@ -340,7 +365,16 @@ public class NavMeshEnemyAI : MonoBehaviour
         }
 
         moveX = StopAtLedge(moveX);
-        character.Move(new Vector2(moveX, 0f));
+
+        // Standing on a floating platform with the target well below: hold
+        // down to drop through it, like a player would.
+        bool dropThrough =
+            !retreating &&
+            character.IsStandingOnFloatingPlatform &&
+            targetFeetY < myFeetY - platformDropHeight &&
+            Mathf.Abs(deltaX) < platformDropMaxDistance;
+
+        character.Move(new Vector2(moveX, dropThrough ? -1f : 0f));
 
         if (!retreating && !escapingHead && ShouldJumpTowardsTarget(currentTargetPosition, targetFeetY - myFeetY, returningToPlatform) && Time.time >= nextJumpTime)
         {
@@ -519,6 +553,42 @@ public class NavMeshEnemyAI : MonoBehaviour
         else if (outsideStageX || belowStageTop)
         {
             returningToPlatform = true;
+        }
+    }
+
+    // Ledge options, picked once per grab: climb (most often), jump, or attack.
+    private void HandleLedgeHang()
+    {
+        heartTarget = null;
+        returningToPlatform = false;
+        targetInReachSince = -1f;
+
+        if (ledgeDecisionTime < 0f)
+        {
+            Vector2 range = currentDifficulty == EnemyDifficulty.Hard ? ledgeWaitRangeHard : ledgeWaitRange;
+            ledgeDecisionTime = Time.time + Random.Range(range.x, range.y);
+            float roll = Random.value;
+            ledgeChoice = roll < 0.55f ? 0 : (roll < 0.85f ? 1 : 2);
+        }
+
+        if (Time.time < ledgeDecisionTime)
+        {
+            character.Move(Vector2.zero);
+            return;
+        }
+
+        float towardStage = -character.HangingLedgeSide;
+        switch (ledgeChoice)
+        {
+            case 1:
+                character.Jump();
+                break;
+            case 2:
+                character.Attack1();
+                break;
+            default:
+                character.Move(new Vector2(towardStage, 0f));
+                break;
         }
     }
 

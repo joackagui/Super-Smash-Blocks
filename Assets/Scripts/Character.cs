@@ -130,7 +130,9 @@ public partial class Character : MonoBehaviour
     [Tooltip("Extra gravity while falling, so jumps feel snappy instead of floaty. 1 = normal gravity.")]
     [SerializeField] private float fallGravityMultiplier = 1.5f;
     [Tooltip("Hold Down in the air after the top of a jump to fall at this speed (m/s). 0 turns fast fall off.")]
-    [SerializeField] private float fastFallSpeed = 18f;
+    [SerializeField] private float fastFallSpeed = 12f;
+    [Tooltip("Fast fall starts only once the fighter rises slower than this (m/s), so near the top of the jump, like Smash.")]
+    [SerializeField] private float fastFallStartSpeed = 1f;
 
     [Header("Fighters can't pass through each other")]
     [Tooltip("Fighters push each other apart instead of walking through, like in Smash. Rolling (dodge) and jumping over still pass.")]
@@ -214,7 +216,6 @@ public partial class Character : MonoBehaviour
     private static readonly int STATE_RANGED_ATTACK_GROUND    = Animator.StringToHash("Base Layer.RangedAttackGround");
     private static readonly int STATE_RANGED_ATTACK_AIR       = Animator.StringToHash("Base Layer.RangedAttackAir");
     private static readonly int STATE_DASH_ATTACK             = Animator.StringToHash("Base Layer.DashAttack");
-    private static readonly int STATE_LANDING              = Animator.StringToHash("Base Layer.Landing");
     private static readonly int STATE_DEATH                = Animator.StringToHash("Base Layer.Death");
     private static readonly int STATE_GROUND_DODGE         = Animator.StringToHash("Base Layer.GroundDodge");
     private static readonly int STATE_AIR_DODGE            = Animator.StringToHash("Base Layer.AirDodge");
@@ -294,11 +295,22 @@ public partial class Character : MonoBehaviour
     public virtual void Move(Vector2 direction)
     {
         moveInput = direction;
+        TrackDownHeld(direction);
 
         if (isDead || isKnockbackControlLocked)
         {
+            lastMoveXSign = 0;
             return;
         }
+
+        if (isHangingOnLedge || isClimbingLedge)
+        {
+            // The ledge reads the direction in FixedUpdate (climb, let go).
+            isWalking = false;
+            return;
+        }
+
+        TrackDoubleTapTurn(direction);
 
         isWalking = Mathf.Abs(direction.x) > 0.01f;
         if (smashMovesetReady) TrackRunning(direction);
@@ -320,6 +332,8 @@ public partial class Character : MonoBehaviour
 
     public virtual void Jump()
     {
+        if (HandleLedgeJumpInput()) return;
+        if (BufferJumpDuringLandingLag()) return;
         if (isDead || isKnockbackControlLocked || isAttacking || isDodging || isHurt || isLanding) return;
 
         // Smash moveset: a short jump squat on the ground, so Jump + Attack pressed
@@ -340,14 +354,19 @@ public partial class Character : MonoBehaviour
 
             ClearAllTriggers();
 
-            if (jumpsRemaining == 2)
+            // The jump animations are played straight from code: a trigger left
+            // over from an earlier press could fire later, and the double jump no
+            // longer waits for a landing animation (that locked every action until
+            // the fighter landed, or for good if it landed while hurt).
+            bool firstJump = jumpsRemaining >= 2;
+            int jumpState = firstJump ? STATE_JUMP1 : STATE_JUMP2;
+            if (animator.HasState(0, jumpState))
             {
-                animator.SetTrigger(PARAM_JUMP1);
+                animator.CrossFadeInFixedTime(jumpState, 0.05f, 0, 0f);
             }
-            else if (jumpsRemaining == 1)
+            else
             {
-                animator.SetTrigger(PARAM_JUMP2);
-                animator.SetBool(PARAM_NEEDS_LANDING, true);
+                animator.SetTrigger(firstJump ? PARAM_JUMP1 : PARAM_JUMP2);
             }
 
             jumpsRemaining--;
@@ -362,6 +381,7 @@ public partial class Character : MonoBehaviour
     // (left or right held) it is the dash attack: one lunging hit of its own.
     public virtual void Attack1()
     {
+        if (HandleLedgeActionInput(false)) return;
         if (isDead || animator == null || isKnockbackControlLocked) return;
         if (smashMovesetReady) { SmashAttackInput(); return; }
 
@@ -382,6 +402,7 @@ public partial class Character : MonoBehaviour
     // is the kick.
     public virtual void Attack2()
     {
+        if (HandleLedgeActionInput(false)) return;
         if (isDead || animator == null || isKnockbackControlLocked) return;
         if (smashMovesetReady) { SmashSpecialInput(); return; }
 
@@ -397,6 +418,7 @@ public partial class Character : MonoBehaviour
     // Attack 2 without the ranged check (the CPU kicks even while walking).
     public void Kick()
     {
+        if (HandleLedgeActionInput(false)) return;
         if (isDead || animator == null || isKnockbackControlLocked) return;
         if (smashMovesetReady) { SmashKick(); return; }
 
@@ -413,6 +435,7 @@ public partial class Character : MonoBehaviour
     // The CPU calls this directly.
     public void RangedAttack(int direction)
     {
+        if (HandleLedgeActionInput(false)) return;
         if (isDead || animator == null || isKnockbackControlLocked) return;
         if (!IsRangedReady || isHelpless) return;
         if (groundAttackPending || chargingMove != SmashMove.None) return;
@@ -598,6 +621,10 @@ public partial class Character : MonoBehaviour
         CancelRangedRelease();
         CancelDashAttack();
         CancelSmashMoves(true);
+        CancelLedge();
+        ledgeInvincibilityUsed = false;
+        landingLagEndTime = -1f;
+        isLanding = false;
         isAttacking = false;
         isDodging = false;
         isHurt = true;
@@ -807,6 +834,7 @@ public partial class Character : MonoBehaviour
 
     public virtual void Dodge()
     {
+        if (HandleLedgeActionInput(true)) return;
         if (isDead || animator == null || isAttacking || isDodging || isHurt || isLanding) return;
         if (isHelpless || groundAttackPending || chargingMove != SmashMove.None) return;
 
@@ -968,6 +996,7 @@ public partial class Character : MonoBehaviour
         {
             if (c != null && !c.isTrigger) { bodyCollider = c; break; }
         }
+        SetUpFighterBodyMaterial();
 
         if (rb == null) rb = gameObject.AddComponent<Rigidbody>();
 
@@ -986,6 +1015,7 @@ public partial class Character : MonoBehaviour
             animator.enabled = true;
             animator.applyRootMotion = false;
             animator.updateMode = AnimatorUpdateMode.Normal;
+            animator.SetBool(PARAM_NEEDS_LANDING, false);
         }
 
         sfxSource = gameObject.AddComponent<AudioSource>();
@@ -1065,7 +1095,14 @@ private IEnumerator HitFlashCoroutine()
             }
         }
 
+        if (UpdateLedgePhysics())
+        {
+            UpdateFloatingPlatforms();
+            return;
+        }
+
         UpdateGroundedFromProbe();
+        UpdateFloatingPlatforms();
         ApplyLaunchDecay();
         ApplyHorizontalMovement();
         ApplyFallGravity();
@@ -1117,6 +1154,8 @@ private IEnumerator HitFlashCoroutine()
         jumpsRemaining = Mathf.Min(jumpsRemaining, 1);
     }
 
+    // Only a surface the feet stand on counts: touching the side of the stage
+    // used to count as standing on it, which kept the fighter stuck to the wall.
     private bool HasGroundUnderFeet()
     {
         Bounds b = bodyCollider.bounds;
@@ -1124,15 +1163,23 @@ private IEnumerator HitFlashCoroutine()
         Vector3 halfExtents = new Vector3(Mathf.Max(0.05f, b.extents.x * 0.9f), 0.12f, Mathf.Max(0.05f, b.extents.z * 0.9f));
         int count = Physics.OverlapBoxNonAlloc(center, halfExtents, groundProbeHits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
 
+        bool solidGround = false;
+        bool floatingPlatform = false;
         for (int i = 0; i < count; i++)
         {
             Collider c = groundProbeHits[i];
-            if (c == null) continue;
-            if (IsGroundObject(c.gameObject)) return true;
-            if (c.attachedRigidbody != null && IsGroundObject(c.attachedRigidbody.gameObject)) return true;
+            if (c == null || c == bodyCollider) continue;
+            GameObject go = c.gameObject;
+            if (!IsGroundObject(go) && !(c.attachedRigidbody != null && IsGroundObject(c.attachedRigidbody.gameObject))) continue;
+            if (c.bounds.max.y > b.min.y + 0.25f) continue; // a wall beside the fighter, not a floor
+            if (IsIgnoringPlatform(c)) continue;           // dropping or jumping through it
+
+            if (c.GetComponent<OneWayPlatform>() != null) floatingPlatform = true;
+            else solidGround = true;
         }
 
-        return false;
+        standingOnSoftPlatformOnly = floatingPlatform && !solidGround;
+        return solidGround || floatingPlatform;
     }
 
     private static bool IsGroundObject(GameObject go)
@@ -1180,7 +1227,7 @@ private IEnumerator HitFlashCoroutine()
             vel.y += Physics.gravity.y * (fallGravityMultiplier - 1f) * Time.fixedDeltaTime;
         }
 
-        if (fastFallSpeed > 0f && moveInput.y < -0.5f && vel.y < 2f)
+        if (fastFallSpeed > 0f && moveInput.y < -0.5f && vel.y < fastFallStartSpeed)
         {
             vel.y = Mathf.Min(vel.y, -fastFallSpeed);
         }
@@ -1329,10 +1376,11 @@ private IEnumerator HitFlashCoroutine()
     {
         if (isDead) return;
 
-        if (collision.gameObject.CompareTag("Ground"))
-        { Land(); return; }
+        if (isHangingOnLedge || isClimbingLedge) return;
 
-        if (collision.gameObject.CompareTag("Platform"))
+        // Only landing on top counts: bumping into the side or the underside of
+        // the stage is not standing on it.
+        if (collision.gameObject.CompareTag("Ground") || collision.gameObject.CompareTag("Platform"))
         {
             foreach (ContactPoint c in collision.contacts)
                 if (Vector3.Dot(c.normal, Vector3.up) > 0.5f) { Land(); break; }
@@ -1341,7 +1389,7 @@ private IEnumerator HitFlashCoroutine()
 
     void OnCollisionStay(Collision collision)
     {
-        if (isDead) return;
+        if (isDead || isHangingOnLedge || isClimbingLedge) return;
 
         if (collision.gameObject.CompareTag("Platform"))
         {
@@ -1380,6 +1428,7 @@ private IEnumerator HitFlashCoroutine()
         CancelRangedRelease();
         CancelDashAttack();
         CancelSmashMoves(true);
+        CancelLedge();
         CancelTimedInvulnerability();
         StopRespawnBlink();
         queuedAttack = QueuedAttackType.None;
@@ -1444,8 +1493,12 @@ private IEnumerator HitFlashCoroutine()
         isDodging = false;
         isHurt = false;
         isLanding = false;
+        landingLagEndTime = -1f;
         queuedAttack = QueuedAttackType.None;
         CancelSmashMoves(true);
+        CancelLedge();
+        ledgeInvincibilityUsed = false;
+        platformDropUntil = -1f;
         sideSpecialAirUsed = false;
         isInvulnerable = true;
         damageReceived = pendingRespawnDamage;
@@ -1700,6 +1753,13 @@ private IEnumerator HitFlashCoroutine()
 
         isAttacking = false;
         OnSmashMoveEnded();
+        ProcessQueuedAttack();
+    }
+
+    // Does the attack pressed while the fighter was busy (attacking, landing).
+    private void ProcessQueuedAttack()
+    {
+        if (isAttacking || isDodging || isHurt || isLanding || isDead) return;
 
         if (smashMovesetReady && queuedAttack == QueuedAttackType.Attack1)
         {
@@ -1781,47 +1841,16 @@ private IEnumerator HitFlashCoroutine()
             || IsMovesetState(stateHash);
     }
 
+    // Landing lag is a short timer, started only when landing during an air
+    // attack or after the up special. Plain jumps land with no lag. (It used to
+    // follow the Landing animation and a "needsLanding" flag set by the double
+    // jump, which blocked Jump, attacks and dodges for the whole double jump, and
+    // for good when the fighter landed while hurt.)
     private void UpdateLandingState()
     {
-        if (animator == null) return;
-
-        bool needsLanding = animator.GetBool(PARAM_NEEDS_LANDING);
-        AnimatorStateInfo currentState = animator.GetCurrentAnimatorStateInfo(0);
-        bool isLandingAnimActive = currentState.fullPathHash == STATE_LANDING;
-        isLanding = needsLanding || isLandingAnimActive;
-
-        if (isLandingAnimActive)
-        {
-            if (animator.GetBool(PARAM_NEEDS_LANDING))
-            {
-                animator.SetBool(PARAM_NEEDS_LANDING, false);
-            }
-            isLanding = false;
-            return;
-        }
-
-        if (!animator.IsInTransition(0))
-        {
-            if (!needsLanding && !isLandingAnimActive)
-            {
-                isLanding = false;
-            }
-            return;
-        }
-
-        AnimatorStateInfo nextState = animator.GetNextAnimatorStateInfo(0);
-        if (nextState.fullPathHash == STATE_LANDING)
-        {
-            if (animator.GetBool(PARAM_NEEDS_LANDING))
-            {
-                animator.SetBool(PARAM_NEEDS_LANDING, false);
-            }
-            isLanding = false;
-        }
-        else if (!needsLanding && !isLandingAnimActive)
-        {
-            isLanding = false;
-        }
+        bool wasLanding = isLanding;
+        isLanding = !isDead && isGrounded && Time.time < landingLagEndTime;
+        UpdateLandingLagEnd(wasLanding);
     }
 
     private bool HasAnimatorTrigger(int parameterHash)
@@ -1895,11 +1924,12 @@ private IEnumerator HitFlashCoroutine()
 
     void Land()
     {
+        StartLandingLag(!isGrounded);
         OnSmashLanded();
         isGrounded = true;
         jumpsRemaining = 2;
-        isLanding = false;
         airDodgeUsed = false;
+        ledgeInvincibilityUsed = false;
         noGroundSince = -1f;
 
         // Landing ends the flight, but hitstun still runs out on its own timer,
@@ -1995,6 +2025,7 @@ private IEnumerator HitFlashCoroutine()
         CancelRangedRelease();
         CancelDashAttack();
         CancelSmashMoves(true);
+        CancelLedge();
         StopAllCoroutines();
         hitFlashRoutine = null;
         timedInvulnerabilityRoutine = null;
