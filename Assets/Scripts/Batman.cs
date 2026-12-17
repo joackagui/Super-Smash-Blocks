@@ -16,6 +16,10 @@ public class Batman : Character
 
     private Transform throwHand;
 
+    // Batman fights with the full Smash moveset (jab combo, tilts, smash attacks,
+    // aerials and specials). Joker and Red Hood keep the old attacks for now.
+    protected override bool UsesSmashMoveset => true;
+
     protected override void LongDistanceAttack()
     {
         if (throwHand == null) throwHand = FindDeepChild("RightHand");

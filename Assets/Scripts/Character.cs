@@ -2,7 +2,7 @@ using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 
-public class Character : MonoBehaviour
+public partial class Character : MonoBehaviour
 {
     private enum QueuedAttackType
     {
@@ -301,6 +301,9 @@ public class Character : MonoBehaviour
         }
 
         isWalking = Mathf.Abs(direction.x) > 0.01f;
+        if (smashMovesetReady) TrackRunning(direction);
+
+        if (IsFacingLockedBySmashMoveset()) return;
 
         if (direction.x > 0.01f)       FaceDirection(1);
         else if (direction.x < -0.01f) FaceDirection(-1);
@@ -318,6 +321,17 @@ public class Character : MonoBehaviour
     public virtual void Jump()
     {
         if (isDead || isKnockbackControlLocked || isAttacking || isDodging || isHurt || isLanding) return;
+
+        // Smash moveset: a short jump squat on the ground, so Jump + Attack pressed
+        // together can be the up tilt (and Jump + Special the up special).
+        if (HandleSmashJump()) return;
+
+        DoJump();
+    }
+
+    private void DoJump()
+    {
+        if (isDead || isKnockbackControlLocked || isAttacking || isDodging || isHurt || isLanding || isHelpless) return;
 
         if (isGrounded || jumpsRemaining > 0)
         {
@@ -349,6 +363,7 @@ public class Character : MonoBehaviour
     public virtual void Attack1()
     {
         if (isDead || animator == null || isKnockbackControlLocked) return;
+        if (smashMovesetReady) { SmashAttackInput(); return; }
 
         if (isAttacking || isDodging || isHurt || isLanding)
         {
@@ -368,6 +383,7 @@ public class Character : MonoBehaviour
     public virtual void Attack2()
     {
         if (isDead || animator == null || isKnockbackControlLocked) return;
+        if (smashMovesetReady) { SmashSpecialInput(); return; }
 
         if (Mathf.Abs(moveInput.x) < rangedInputThreshold && IsRangedReady)
         {
@@ -382,6 +398,7 @@ public class Character : MonoBehaviour
     public void Kick()
     {
         if (isDead || animator == null || isKnockbackControlLocked) return;
+        if (smashMovesetReady) { SmashKick(); return; }
 
         if (isAttacking || isDodging || isHurt || isLanding)
         {
@@ -397,7 +414,8 @@ public class Character : MonoBehaviour
     public void RangedAttack(int direction)
     {
         if (isDead || animator == null || isKnockbackControlLocked) return;
-        if (!IsRangedReady) return;
+        if (!IsRangedReady || isHelpless) return;
+        if (groundAttackPending || chargingMove != SmashMove.None) return;
 
         if (isAttacking || isDodging || isHurt || isLanding)
         {
@@ -514,6 +532,13 @@ public class Character : MonoBehaviour
     {
         if (animator != null)
         {
+            if (smashMovesetReady)
+            {
+                AttackKnockback move = GetMovesetKnockback(animator.GetCurrentAnimatorStateInfo(0));
+                if (move == null && animator.IsInTransition(0)) move = GetMovesetKnockback(animator.GetNextAnimatorStateInfo(0));
+                if (move != null) return move;
+            }
+
             AttackKnockback current = GetAttackKnockbackForState(animator.GetCurrentAnimatorStateInfo(0).fullPathHash);
             if (current != null) return current;
 
@@ -555,10 +580,13 @@ public class Character : MonoBehaviour
 
         // The same attacker can't land several hits in the same instant (stops
         // double hits from hand + foot hitboxes of one attack).
-        if (hit.attacker != null && hit.attacker == lastAttacker && Time.time - lastHitTime < sameAttackerRehitDelay)
+        if (hit.attacker != null && hit.attacker == lastAttacker && Time.time - lastHitTime < GetRehitDelay(hit))
         {
             return false;
         }
+
+        // Batman's cape (side special): the hit is blocked and the attacker is hurt.
+        if (TryCapeCounter(hit)) return false;
 
         AttackKnockback kb = hit.knockback ?? groundAttack2;
         float damage = hit.damage * Mathf.Max(0f, kb.damageMultiplier);
@@ -569,6 +597,7 @@ public class Character : MonoBehaviour
         queuedAttack = QueuedAttackType.None;
         CancelRangedRelease();
         CancelDashAttack();
+        CancelSmashMoves(true);
         isAttacking = false;
         isDodging = false;
         isHurt = true;
@@ -585,7 +614,7 @@ public class Character : MonoBehaviour
         }
 
         float knockback = CalculateKnockback(damageReceived, damage, kb, hit.knockbackMultiplier);
-        pendingLaunchVelocity = CalculateLaunchVelocity(knockback, kb.launchAngle, hit.directionX);
+        pendingLaunchVelocity = CalculateLaunchVelocity(knockback, AdjustLaunchAngleForGround(kb.launchAngle), hit.directionX);
         hasPendingLaunch = true;
         launchVelocity = Vector3.zero;
         launchAirSteer = 0f;
@@ -779,6 +808,7 @@ public class Character : MonoBehaviour
     public virtual void Dodge()
     {
         if (isDead || animator == null || isAttacking || isDodging || isHurt || isLanding) return;
+        if (isHelpless || groundAttackPending || chargingMove != SmashMove.None) return;
 
         // Like Smash: a short wait between dodges, and one air dodge until the
         // fighter lands or gets hit, so dodges can't be chained forever.
@@ -970,6 +1000,7 @@ public class Character : MonoBehaviour
             hb.Deactivate();
         }
         fixedZPosition = transform.position.z;
+        InitSmashMoveset();
     }
 
     private void FlashRed()
@@ -1003,6 +1034,7 @@ private IEnumerator HitFlashCoroutine()
     {
         UpdateKnockbackState();
         UpdateAttackState();
+        UpdateSmashMoveset();
         UpdateDodgeState();
         UpdateHurtState();
         UpdateLandingState();
@@ -1347,6 +1379,7 @@ private IEnumerator HitFlashCoroutine()
 
         CancelRangedRelease();
         CancelDashAttack();
+        CancelSmashMoves(true);
         CancelTimedInvulnerability();
         StopRespawnBlink();
         queuedAttack = QueuedAttackType.None;
@@ -1412,6 +1445,8 @@ private IEnumerator HitFlashCoroutine()
         isHurt = false;
         isLanding = false;
         queuedAttack = QueuedAttackType.None;
+        CancelSmashMoves(true);
+        sideSpecialAirUsed = false;
         isInvulnerable = true;
         damageReceived = pendingRespawnDamage;
         pendingRespawnDamage = 0f;
@@ -1516,6 +1551,10 @@ private IEnumerator HitFlashCoroutine()
             // Dash attack: slide forward and slow to a stop, whatever is held.
             float t = Mathf.InverseLerp(dashAttackStartTime, dashAttackEndTime, Time.time);
             vel.x = dashAttackDirection * dashAttackSpeed * (1f - t);
+        }
+        else if (ApplySmashMovesetHorizontal(ref vel, targetX))
+        {
+            // Smash moveset: standing still during ground moves, less steering when helpless.
         }
         else
         {
@@ -1654,11 +1693,25 @@ private IEnumerator HitFlashCoroutine()
             return;
         }
 
+        // A move played from code shows in the animator only after its next update.
+        if (Time.time < moveStartGraceUntil) return;
+
         if (!isAttacking) return;
 
         isAttacking = false;
+        OnSmashMoveEnded();
 
-        if (queuedAttack == QueuedAttackType.Attack1)
+        if (smashMovesetReady && queuedAttack == QueuedAttackType.Attack1)
+        {
+            queuedAttack = QueuedAttackType.None;
+            SmashAttackInput();
+        }
+        else if (smashMovesetReady && queuedAttack == QueuedAttackType.Attack2)
+        {
+            queuedAttack = QueuedAttackType.None;
+            SmashSpecialInput();
+        }
+        else if (queuedAttack == QueuedAttackType.Attack1)
         {
             ExecuteAttack1();
         }
@@ -1724,7 +1777,8 @@ private IEnumerator HitFlashCoroutine()
             || stateHash == STATE_SPECIAL_ATTACK_AIR
             || stateHash == STATE_RANGED_ATTACK_GROUND
             || stateHash == STATE_RANGED_ATTACK_AIR
-            || stateHash == STATE_DASH_ATTACK;
+            || stateHash == STATE_DASH_ATTACK
+            || IsMovesetState(stateHash);
     }
 
     private void UpdateLandingState()
@@ -1841,6 +1895,7 @@ private IEnumerator HitFlashCoroutine()
 
     void Land()
     {
+        OnSmashLanded();
         isGrounded = true;
         jumpsRemaining = 2;
         isLanding = false;
@@ -1939,6 +1994,7 @@ private IEnumerator HitFlashCoroutine()
         StopRespawnBlink();
         CancelRangedRelease();
         CancelDashAttack();
+        CancelSmashMoves(true);
         StopAllCoroutines();
         hitFlashRoutine = null;
         timedInvulnerabilityRoutine = null;

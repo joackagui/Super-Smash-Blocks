@@ -156,7 +156,8 @@ public class Hitbox : MonoBehaviour
             directionX = ownerCharacter.FacingDirection,
             knockback = attackKnockback,
             knockbackMultiplier = knockbackMultiplier,
-            attackerFreezes = true
+            attackerFreezes = true,
+            isMultiHit = ownerCharacter.IsMultiHitMoveActive
         };
 
         if (target.TakeHit(hit))
@@ -199,7 +200,9 @@ public class Hitbox : MonoBehaviour
         // target is in front (fighters may be stepped aside in z).
         Vector3 flatDirection = new Vector3(toTarget.x, toTarget.y, 0f);
         Vector3 flatForward = new Vector3(ownerCharacter.FacingDirection, 0f, 0f);
-        if (flatDirection.sqrMagnitude > 0.0001f &&
+        // Moves that hit above or behind (up tilt, back air, down air...) skip this.
+        if (!ownerCharacter.HitsInAnyDirection &&
+            flatDirection.sqrMagnitude > 0.0001f &&
             Vector3.Dot(flatForward, flatDirection.normalized) <= 0.35f)
         {
             return false;

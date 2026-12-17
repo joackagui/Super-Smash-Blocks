@@ -37,6 +37,19 @@ public class Projectile : MonoBehaviour
 
         public Settings() { }
 
+        // A copy with its own knockback, so changing it never changes the fighter's settings.
+        public Settings CloneWithDamage(float damageMultiplier)
+        {
+            Settings copy = (Settings)MemberwiseClone();
+            copy.damage = damage * damageMultiplier;
+            if (knockback != null)
+            {
+                copy.knockback = new AttackKnockback(knockback.launchAngle, knockback.baseKnockback,
+                    knockback.knockbackGrowth, knockback.damageMultiplier);
+            }
+            return copy;
+        }
+
         public Settings(float damage, float speed, float launchAngle, float gravity, float spinSpeed,
                         float lifetime, float hitRadius, float explosionRadius, float visualSize,
                         AttackKnockback knockback)
@@ -204,6 +217,9 @@ public class Projectile : MonoBehaviour
         {
             if (character == owner || character.IsDead) return false;
 
+            // Batman's cape sends it back: it flies on, now his.
+            if (character.TryReflectProjectile(this)) return false;
+
             if (settings.explosionRadius > 0f)
             {
                 Explode(point);
@@ -246,9 +262,32 @@ public class Projectile : MonoBehaviour
             directionX = directionX,
             knockback = settings.knockback,
             knockbackMultiplier = 1f,
-            attackerFreezes = false
+            attackerFreezes = false,
+            isProjectile = true
         };
         return target.TakeHit(hit);
+    }
+
+    // Sends the projectile back the other way, faster and stronger, owned by the
+    // fighter who reflected it (so it can now hit the one who threw it).
+    public void Reflect(Character newOwner, float speedMultiplier, float damageMultiplier)
+    {
+        if (finished || newOwner == null) return;
+
+        owner = newOwner;
+        settings = settings.CloneWithDamage(damageMultiplier);
+
+        float dir = transform.position.x >= newOwner.transform.position.x ? 1f : -1f;
+        float speedX = Mathf.Max(Mathf.Abs(velocity.x), settings.speed * 0.5f) * speedMultiplier;
+        velocity.x = dir * speedX;
+        // Thrown objects get a little lift so they don't drop straight away; shots keep flying straight.
+        if (settings.gravity > 0f) velocity.y = Mathf.Max(velocity.y, 2f);
+        dieTime = Time.time + Mathf.Max(0.05f, settings.lifetime);
+
+        if (settings.faceFlightDirection && velocity.sqrMagnitude > 0.0001f)
+        {
+            transform.rotation = Quaternion.LookRotation(velocity, Vector3.up);
+        }
     }
 
     private void Explode(Vector3 point)

@@ -35,4 +35,7 @@ public struct HitData
     public AttackKnockback knockback; // angle, base knockback, growth
     public float knockbackMultiplier; // extra scale from the hitbox, 1 = normal
     public bool attackerFreezes;      // false for projectiles: only the target freezes
+    public bool isMultiHit;           // one hit of a move that hits several times (shorter wait between hits)
+    public bool isProjectile;         // thrown or shot, not a punch or kick
+    public bool isCounter;            // Batman's cape hitting back; it can't be countered again
 }
