@@ -66,6 +66,16 @@ public class CharacterSelection : MonoBehaviour
     private bool isDifficultySelectionActive;
     private int difficultyIndex;
 
+    // Single player: after Player 1 picks a fighter, Player 1 moves the CPU's
+    // cursor and picks the CPU's fighter, then the difficulty.
+    private bool isChoosingCpuFighter;
+
+    // The back key and a player's deselect button can be the same button on a
+    // controller (B / Circle). Back is handled after the frame's input, so a
+    // deselect in the same frame wins and the back press is ignored.
+    private bool backRequested;
+    private int lastDeselectFrame = -1;
+
     private TextMeshProUGUI[] difficultyTexts;
     private Vector3[] difficultyBaseScales;
     private Color[] difficultyBaseColors;
@@ -206,6 +216,12 @@ public class CharacterSelection : MonoBehaviour
             return;
         }
 
+        if (isChoosingCpuFighter)
+        {
+            MovePlayer(ref player2Position, player1Position, false, new Vector2Int(0, -1));
+            return;
+        }
+
         MovePlayer(ref player1Position, player2Position, player1Selected, new Vector2Int(0, -1));
     }
 
@@ -214,6 +230,12 @@ public class CharacterSelection : MonoBehaviour
         if (isDifficultySelectionActive)
         {
             SetDifficulty(1);
+            return;
+        }
+
+        if (isChoosingCpuFighter)
+        {
+            MovePlayer(ref player2Position, player1Position, false, new Vector2Int(0, 1));
             return;
         }
 
@@ -228,6 +250,12 @@ public class CharacterSelection : MonoBehaviour
             return;
         }
 
+        if (isChoosingCpuFighter)
+        {
+            MovePlayer(ref player2Position, player1Position, false, Vector2Int.left);
+            return;
+        }
+
         MovePlayer(ref player1Position, player2Position, player1Selected, Vector2Int.left);
     }
 
@@ -236,6 +264,12 @@ public class CharacterSelection : MonoBehaviour
         if (isDifficultySelectionActive)
         {
             SetDifficulty(1);
+            return;
+        }
+
+        if (isChoosingCpuFighter)
+        {
+            MovePlayer(ref player2Position, player1Position, false, Vector2Int.right);
             return;
         }
 
@@ -280,6 +314,22 @@ public class CharacterSelection : MonoBehaviour
             return;
         }
 
+        if (isChoosingCpuFighter)
+        {
+            if (IsBlockedSelection(player2Position)) return;
+
+            isChoosingCpuFighter = false;
+            player2Selected = true;
+            MusicManager.Instance?.PlayMenuSelect();
+
+            RegisterSelection();
+            RefreshMarkers();
+            UpdateUIText();
+            UpdatePlayerPreview();
+            TryLoadNextScene();
+            return;
+        }
+
         if (player1Selected) return;
         if (IsBlockedSelection(player1Position)) return;
 
@@ -288,8 +338,11 @@ public class CharacterSelection : MonoBehaviour
 
         if (IsSinglePlayer)
         {
-            AssignRandomPlayer2();
-            player2Selected = true;
+            StartChoosingCpuFighter();
+            RegisterSelection();
+            UpdateUIText();
+            UpdatePlayerPreview();
+            return;
         }
 
         RegisterSelection();
@@ -317,14 +370,72 @@ public class CharacterSelection : MonoBehaviour
 
     private void OnPlayer1DeselectPerformed(InputAction.CallbackContext context)
     {
+        if (isTransitioning) return;
+        if (StepBackInSinglePlayer())
+        {
+            lastDeselectFrame = Time.frameCount;
+            return;
+        }
+
         if (isDifficultySelectionActive) return;
         if (!player1Selected) return;
 
+        lastDeselectFrame = Time.frameCount;
         player1Selected = false;
         MusicManager.Instance?.PlayMenuBack();
 
         RegisterSelection();
         UpdateUIText();
+    }
+
+    // Single player steps back one screen at a time: difficulty -> CPU's
+    // fighter -> Player 1's fighter. Returns false when there's nothing to undo.
+    private bool StepBackInSinglePlayer()
+    {
+        if (!IsSinglePlayer) return false;
+
+        if (isDifficultySelectionActive)
+        {
+            HideDifficultySelection();
+            player2Selected = false;
+            isChoosingCpuFighter = true;
+        }
+        else if (isChoosingCpuFighter)
+        {
+            isChoosingCpuFighter = false;
+            player1Selected = false;
+            player2Selected = false;
+        }
+        else
+        {
+            return false;
+        }
+
+        MusicManager.Instance?.PlayMenuBack();
+        RegisterSelection();
+        RefreshMarkers();
+        UpdateUIText();
+        UpdatePlayerPreview();
+        return true;
+    }
+
+    private void StartChoosingCpuFighter()
+    {
+        isChoosingCpuFighter = true;
+        player2Selected = false;
+
+        // Start the CPU's cursor on a free fighter next to Player 1's.
+        if (player2Position == player1Position || IsBlockedName(GetCharacterName(player2Position)))
+        {
+            AssignRandomPlayer2();
+        }
+
+        RefreshMarkers();
+    }
+
+    private static bool IsBlockedName(string characterName)
+    {
+        return string.Equals(characterName, "Blocked", System.StringComparison.OrdinalIgnoreCase);
     }
 
     private void OnPlayer2DeselectPerformed(InputAction.CallbackContext context)
@@ -333,6 +444,7 @@ public class CharacterSelection : MonoBehaviour
         if (isDifficultySelectionActive) return;
         if (!player2Selected) return;
 
+        lastDeselectFrame = Time.frameCount;
         player2Selected = false;
         MusicManager.Instance?.PlayMenuBack();
 
@@ -343,8 +455,39 @@ public class CharacterSelection : MonoBehaviour
     private void OnBackPerformed(InputAction.CallbackContext context)
     {
         if (isTransitioning) return;
-        if (isDifficultySelectionActive) return;
+        backRequested = true;
+    }
 
+    // Back is handled here, after all of the frame's input callbacks ran.
+    private void Update()
+    {
+        if (!backRequested) return;
+        backRequested = false;
+
+        if (isTransitioning) return;
+
+        // The same controller button just took back a fighter: that's all it does.
+        if (lastDeselectFrame == Time.frameCount) return;
+
+        if (StepBackInSinglePlayer()) return;
+
+        // With a fighter chosen, back first takes the choices back,
+        // and only leaves the screen when nothing is chosen.
+        if (player1Selected || player2Selected)
+        {
+            player1Selected = false;
+            player2Selected = false;
+            MusicManager.Instance?.PlayMenuBack();
+            RegisterSelection();
+            UpdateUIText();
+            return;
+        }
+
+        LeaveToPreviousScene();
+    }
+
+    private void LeaveToPreviousScene()
+    {
         MusicManager.Instance?.PlayMenuBack();
 
         if (GameManager.Instance != null)
@@ -369,7 +512,7 @@ public class CharacterSelection : MonoBehaviour
         if (nextPosition.x < 0 || nextPosition.x > 1 || nextPosition.y < 0 || nextPosition.y > 1)
             return;
 
-        if (!IsSinglePlayer && nextPosition == otherPlayerPosition)
+        if ((!IsSinglePlayer || isChoosingCpuFighter) && nextPosition == otherPlayerPosition)
             return;
 
         currentPosition = nextPosition;
@@ -391,7 +534,7 @@ public class CharacterSelection : MonoBehaviour
             CharacterSlot slot = characterSlots[i];
             if (slot == null) continue;
 
-            if (string.Equals(slot.characterName, "Blocked", System.StringComparison.OrdinalIgnoreCase))
+            if (IsBlockedName(slot.characterName))
                 continue;
 
             if (i == player1Index)
@@ -412,10 +555,7 @@ public class CharacterSelection : MonoBehaviour
 
         GameManager.Instance.SetPlayer1Selection(player1Selected ? GetCharacterName(player1Position) : "None");
 
-        if (IsSinglePlayer)
-            GameManager.Instance.SetPlayer2Selection(GetCharacterName(player2Position));
-        else
-            GameManager.Instance.SetPlayer2Selection(player2Selected ? GetCharacterName(player2Position) : "None");
+        GameManager.Instance.SetPlayer2Selection(player2Selected ? GetCharacterName(player2Position) : "None");
     }
 
     private string GetCharacterName(Vector2Int position)
@@ -474,6 +614,21 @@ public class CharacterSelection : MonoBehaviour
             hardDifficultyText.gameObject.SetActive(true);
 
         RefreshDifficultyUI();
+    }
+
+    private void HideDifficultySelection()
+    {
+        isDifficultySelectionActive = false;
+        StopDifficultyBlink();
+
+        if (difficultyCanvas != null)
+            difficultyCanvas.SetActive(false);
+
+        if (normalDifficultyText != null)
+            normalDifficultyText.gameObject.SetActive(false);
+
+        if (hardDifficultyText != null)
+            hardDifficultyText.gameObject.SetActive(false);
     }
 
     private void SetDifficulty(int index)
@@ -625,7 +780,7 @@ public class CharacterSelection : MonoBehaviour
                 slot.player1Marker.enabled = slotPosition == player1Position;
 
             if (slot.player2Marker != null)
-                slot.player2Marker.enabled = !IsSinglePlayer && slotPosition == player2Position;
+                slot.player2Marker.enabled = (!IsSinglePlayer || isChoosingCpuFighter || player2Selected) && slotPosition == player2Position;
         }
     }
 
