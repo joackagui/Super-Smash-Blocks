@@ -39,6 +39,9 @@ public class HeartPickup : MonoBehaviour
     private float nextTargetSwitch;
     private float hoverHeight;
 
+    // The heart stays on the line the fighters fight on (no moving in depth).
+    private float fightPlaneZ;
+
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
@@ -51,6 +54,7 @@ public class HeartPickup : MonoBehaviour
 
     private void Start()
     {
+        fightPlaneZ = transform.position.z;
         SnapToNavMeshAtSpawnHeight();
         PlaySound(heartSound);
     }
@@ -105,17 +109,22 @@ public class HeartPickup : MonoBehaviour
             Vector3 randomOffset = Random.insideUnitSphere * 0.5f;
             randomOffset.z = 0f;
             awayDirection = (awayDirection + randomOffset).normalized;
-            Vector3 strafe = Vector3.Cross(awayDirection, Vector3.up) * Random.Range(-2f, 2f);
-            Vector3 targetPos = agent.nextPosition + awayDirection * fleeDistance + strafe;
+            // A little side-to-side wobble along the stage instead of into depth.
+            Vector3 wobble = Vector3.right * Random.Range(-1f, 1f);
+            Vector3 targetPos = agent.nextPosition + awayDirection * fleeDistance + wobble;
+            targetPos.z = fightPlaneZ;
 
             if (NavMesh.SamplePosition(targetPos, out NavMeshHit hit, navMeshSampleRadius, NavMesh.AllAreas))
             {
-                agent.SetDestination(hit.position);
+                Vector3 destination = hit.position;
+                destination.z = fightPlaneZ;
+                agent.SetDestination(destination);
             }
         }
 
-        TryPickup(currentTarget, playerPos);
-        HandleHover();
+        // Either fighter can grab it, not only the one it is running from.
+        if (!TryPickupAny())
+            HandleHover();
     }
 
     private void HandleHover()
@@ -124,29 +133,56 @@ public class HeartPickup : MonoBehaviour
         agent.baseOffset = hoverHeight + hover;
     }
 
-    private void TryPickup(Player player, Vector3 playerPos)
+    private bool TryPickupAny()
     {
-        if (player == null) return;
+        if (GameManager.Instance == null) return false;
 
-        float planarDistance = GetPlanarDistance(transform.position, playerPos);
-        float verticalDistance = Mathf.Abs(transform.position.y - playerPos.y);
+        Player p1 = GameManager.Instance.GetPlayer1();
+        Player p2 = GameManager.Instance.GetPlayer2();
+        bool p1Close = IsCloseEnough(p1, out float d1);
+        bool p2Close = IsCloseEnough(p2, out float d2);
 
-        if (planarDistance < pickupRadius && verticalDistance < 2f)
+        if (p1Close && (!p2Close || d1 <= d2)) return TryPickup(p1);
+        if (p2Close) return TryPickup(p2);
+        return false;
+    }
+
+    // Measured from the middle of the fighter's body, because the prefabs keep
+    // their pivots in different places (Joker's is mid-body, the others' at the feet).
+    private bool IsCloseEnough(Player player, out float distance)
+    {
+        distance = float.MaxValue;
+        if (player == null || player.character == null || player.character.IsDead) return false;
+
+        Vector3 bodyPos = player.character.transform.position;
+        Collider body = player.character.GetComponent<Collider>();
+        if (body != null && body.enabled && !body.isTrigger)
+            bodyPos = body.bounds.center;
+
+        float planarDistance = GetPlanarDistance(transform.position, bodyPos);
+        float verticalDistance = Mathf.Abs(transform.position.y - bodyPos.y);
+        distance = planarDistance;
+        return planarDistance < pickupRadius && verticalDistance < 2f;
+    }
+
+    private bool TryPickup(Player player)
+    {
+        if (player == null) return false;
+
+        if (player.character != null)
         {
-            if (player.character != null)
-            {
-                player.character.Heal(healDamagePercent);
-            }
-
-            collected = true;
-            if (pickupEffect != null)
-            {
-                Instantiate(pickupEffect, transform.position, Quaternion.identity);
-            }
-
-            PlaySound(pickupSound != null ? pickupSound : heartSound);
-            Destroy(gameObject);
+            player.character.Heal(healDamagePercent);
         }
+
+        collected = true;
+        if (pickupEffect != null)
+        {
+            Instantiate(pickupEffect, transform.position, Quaternion.identity);
+        }
+
+        PlaySound(pickupSound != null ? pickupSound : heartSound);
+        Destroy(gameObject);
+        return true;
     }
 
     private Player GetNearestPlayer()
