@@ -53,8 +53,8 @@ public class Character : MonoBehaviour
     [Header("Knockback (Super Smash Bros formula)")]
     [Tooltip("Smash weight. Heavier fighters fly less far. Most Smash fighters are 80 to 120; 100 is average.")]
     [SerializeField] private float weight = 100f;
-    [Tooltip("Turns Smash knockback units into launch speed (m/s). Raise it to make every hit send further and stocks end sooner.")]
-    [SerializeField] private float knockbackToSpeed = 0.3f;
+    [Tooltip("Turns Smash knockback units into launch speed (m/s). Raise it to make every hit send further and stocks end sooner. 0.22 puts KOs from a strong hit near the edge at about 120 to 150%.")]
+    [SerializeField] private float knockbackToSpeed = 0.22f;
     [Tooltip("How fast the launch slows down in the air (m/s per second), like Smash's knockback decay.")]
     [SerializeField] private float launchSpeedDecay = 30f;
     [Tooltip("How fast a launch along the ground slows down (m/s per second).")]
@@ -79,9 +79,22 @@ public class Character : MonoBehaviour
     [SerializeField] private AttackKnockback specialAir = new AttackKnockback(40f, 35f, 95f, 1.6f);
     [Tooltip("Projectiles this fighter throws (Batman's batarang).")]
     [SerializeField] private AttackKnockback projectileKnockback = new AttackKnockback(35f, 20f, 50f);
+    [Tooltip("Dash attack (Attack 1 while running on the ground).")]
+    [SerializeField] private AttackKnockback dashAttack = new AttackKnockback(45f, 30f, 75f, 1.4f);
 
-    [Header("Ranged attack (Attack 2 + left or right)")]
-    [Tooltip("How far left or right the stick or keys must be held, while pressing Attack 2, to throw or shoot instead of kicking.")]
+    [Header("Dash attack (Attack 1 while running)")]
+    [Tooltip("Attack 1 on the ground with left or right held at least this far is the dash attack. Less is the standing jab combo.")]
+    [SerializeField] private float dashAttackInputThreshold = 0.5f;
+    [Tooltip("Speed of the lunge forward at the start of the dash attack (m/s). It slows down to a stop over the lunge time.")]
+    [SerializeField] private float dashAttackSpeed = 13f;
+    [Tooltip("Seconds the dash attack slides forward.")]
+    [SerializeField] private float dashAttackDuration = 0.3f;
+    private float dashAttackStartTime = -1f;
+    private float dashAttackEndTime = -1f;
+    private int dashAttackDirection = 1;
+
+    [Header("Ranged attack (Attack 2 standing still)")]
+    [Tooltip("Attack 2 throws or shoots while left or right is held less than this. Held further, Attack 2 kicks.")]
     [SerializeField] private float rangedInputThreshold = 0.5f;
     [Tooltip("Seconds before the ranged attack can be used again. Pressing it sooner does a kick.")]
     [SerializeField] private float rangedCooldown = 1f;
@@ -186,6 +199,7 @@ public class Character : MonoBehaviour
     private static readonly int PARAM_ATTACK2_GROUND  = Animator.StringToHash("Attack2Ground");
     private static readonly int PARAM_ATTACK2_AIR     = Animator.StringToHash("Attack2Air");
     private static readonly int PARAM_RANGED          = Animator.StringToHash("Ranged");
+    private static readonly int PARAM_DASH_ATTACK     = Animator.StringToHash("DashAttack");
     private static readonly int PARAM_INTRO           = Animator.StringToHash("Intro");
     private static readonly int PARAM_DODGE           = Animator.StringToHash("Dodge");
     private static readonly int PARAM_HURT            = Animator.StringToHash("Hurt");
@@ -199,6 +213,7 @@ public class Character : MonoBehaviour
     private static readonly int STATE_SPECIAL_ATTACK_AIR      = Animator.StringToHash("Base Layer.SpecialAttackAir");
     private static readonly int STATE_RANGED_ATTACK_GROUND    = Animator.StringToHash("Base Layer.RangedAttackGround");
     private static readonly int STATE_RANGED_ATTACK_AIR       = Animator.StringToHash("Base Layer.RangedAttackAir");
+    private static readonly int STATE_DASH_ATTACK             = Animator.StringToHash("Base Layer.DashAttack");
     private static readonly int STATE_LANDING              = Animator.StringToHash("Base Layer.Landing");
     private static readonly int STATE_DEATH                = Animator.StringToHash("Base Layer.Death");
     private static readonly int STATE_GROUND_DODGE         = Animator.StringToHash("Base Layer.GroundDodge");
@@ -329,6 +344,8 @@ public class Character : MonoBehaviour
         }
     }
 
+    // Attack 1 standing still is the jab combo. Running on the ground
+    // (left or right held) it is the dash attack: one lunging hit of its own.
     public virtual void Attack1()
     {
         if (isDead || animator == null || isKnockbackControlLocked) return;
@@ -339,18 +356,22 @@ public class Character : MonoBehaviour
             return;
         }
 
+        if (isGrounded && Mathf.Abs(moveInput.x) >= dashAttackInputThreshold && ExecuteDashAttack()) return;
+
         ExecuteAttack1();
     }
 
-    // Attack 2 is the kick. Held together with left or right it becomes the
-    // fighter's ranged attack instead, like Smash's side special.
+    // Attack 2 standing still (no left or right held) is the fighter's ranged
+    // attack, on the ground or in the air, thrown the way the fighter faces.
+    // With left or right held, or while the ranged attack is cooling down, it
+    // is the kick.
     public virtual void Attack2()
     {
         if (isDead || animator == null || isKnockbackControlLocked) return;
 
-        if (Mathf.Abs(moveInput.x) >= rangedInputThreshold && IsRangedReady)
+        if (Mathf.Abs(moveInput.x) < rangedInputThreshold && IsRangedReady)
         {
-            RangedAttack(moveInput.x > 0f ? 1 : -1);
+            RangedAttack(FacingDirection);
             return;
         }
 
@@ -519,6 +540,7 @@ public class Character : MonoBehaviour
         if (stateHash == STATE_SPECIAL_ATTACK_GROUND_1) return specialGround1;
         if (stateHash == STATE_SPECIAL_ATTACK_GROUND_2) return specialGround2;
         if (stateHash == STATE_SPECIAL_ATTACK_AIR) return specialAir;
+        if (stateHash == STATE_DASH_ATTACK) return dashAttack;
         return null;
     }
 
@@ -546,6 +568,7 @@ public class Character : MonoBehaviour
 
         queuedAttack = QueuedAttackType.None;
         CancelRangedRelease();
+        CancelDashAttack();
         isAttacking = false;
         isDodging = false;
         isHurt = true;
@@ -894,6 +917,7 @@ public class Character : MonoBehaviour
         animator.ResetTrigger(PARAM_ATTACK2_GROUND);
         animator.ResetTrigger(PARAM_ATTACK2_AIR);
         animator.ResetTrigger(PARAM_RANGED);
+        animator.ResetTrigger(PARAM_DASH_ATTACK);
         animator.ResetTrigger(PARAM_DODGE);
         animator.ResetTrigger(PARAM_HURT);
         animator.ResetTrigger(PARAM_DEATH);
@@ -1322,6 +1346,7 @@ private IEnumerator HitFlashCoroutine()
         if (owner != null) owner.OnCharacterKnockedOut();
 
         CancelRangedRelease();
+        CancelDashAttack();
         CancelTimedInvulnerability();
         StopRespawnBlink();
         queuedAttack = QueuedAttackType.None;
@@ -1486,6 +1511,12 @@ private IEnumerator HitFlashCoroutine()
             launchAirSteer = Mathf.MoveTowards(launchAirSteer, targetX, launchAirControl * Time.fixedDeltaTime);
             vel.x = launchVelocity.x + launchAirSteer;
         }
+        else if (IsDashLunging)
+        {
+            // Dash attack: slide forward and slow to a stop, whatever is held.
+            float t = Mathf.InverseLerp(dashAttackStartTime, dashAttackEndTime, Time.time);
+            vel.x = dashAttackDirection * dashAttackSpeed * (1f - t);
+        }
         else
         {
             vel.x = targetX;
@@ -1550,6 +1581,33 @@ private IEnumerator HitFlashCoroutine()
         }
 
         return true;
+    }
+
+    private bool ExecuteDashAttack()
+    {
+        if (isKnockbackControlLocked || !HasAnimatorTrigger(PARAM_DASH_ATTACK)) return false;
+
+        dashAttackDirection = moveInput.x >= 0f ? 1 : -1;
+        FaceDirection(dashAttackDirection);
+        lastAttackTime = Time.time;
+        isAttacking = true;
+        ReproduceAttack1Clip();
+        queuedAttack = QueuedAttackType.None;
+        DeactivateAllHitboxes();
+        ClearAllTriggers();
+        attackComboIndex = 0;
+        animator.SetTrigger(PARAM_DASH_ATTACK);
+
+        dashAttackStartTime = Time.time;
+        dashAttackEndTime = Time.time + Mathf.Max(0f, dashAttackDuration);
+        return true;
+    }
+
+    private bool IsDashLunging => isGrounded && Time.time < dashAttackEndTime;
+
+    private void CancelDashAttack()
+    {
+        dashAttackEndTime = -1f;
     }
 
     private bool ExecuteAttack2()
@@ -1665,7 +1723,8 @@ private IEnumerator HitFlashCoroutine()
             || stateHash == STATE_SPECIAL_ATTACK_GROUND_2
             || stateHash == STATE_SPECIAL_ATTACK_AIR
             || stateHash == STATE_RANGED_ATTACK_GROUND
-            || stateHash == STATE_RANGED_ATTACK_AIR;
+            || stateHash == STATE_RANGED_ATTACK_AIR
+            || stateHash == STATE_DASH_ATTACK;
     }
 
     private void UpdateLandingState()
@@ -1879,6 +1938,7 @@ private IEnumerator HitFlashCoroutine()
 
         StopRespawnBlink();
         CancelRangedRelease();
+        CancelDashAttack();
         StopAllCoroutines();
         hitFlashRoutine = null;
         timedInvulnerabilityRoutine = null;

@@ -1027,14 +1027,15 @@ MonoBehaviour:
     chance: 1
     settings:
       damage: 7
-      speed: 22
-      launchAngle: 0
-      gravity: 0
+      speed: 13
+      launchAngle: 5
+      gravity: 12
       spinSpeed: 1080
-      lifetime: 0.7
-      hitRadius: 0.3
+      faceFlightDirection: 1
+      lifetime: 1
+      hitRadius: 0.4
       explosionRadius: 0
-      visualSize: 0.6
+      visualSize: 1
       fallbackColor: {r: 1, g: 0.85, b: 0.3, a: 1}
       impactSound: {fileID: 0}
       knockback:
@@ -1047,14 +1048,15 @@ MonoBehaviour:
     chance: 1
     settings:
       damage: 5
-      speed: 14
+      speed: 13
       launchAngle: 20
-      gravity: 18
+      gravity: 12
       spinSpeed: 720
+      faceFlightDirection: 1
       lifetime: 1.5
-      hitRadius: 0.35
+      hitRadius: 0.4
       explosionRadius: 0
-      visualSize: 0.5
+      visualSize: 0.85
       fallbackColor: {r: 1, g: 0.85, b: 0.3, a: 1}
       impactSound: {fileID: 8300000, guid: d18ed4b5ec6fc4e59bebecd5664fa744, type: 3}
       knockback:
@@ -1067,14 +1069,15 @@ MonoBehaviour:
     chance: 1
     settings:
       damage: 12
-      speed: 11
-      launchAngle: 50
-      gravity: 20
+      speed: 13
+      launchAngle: 35
+      gravity: 12
       spinSpeed: 540
-      lifetime: 1.6
-      hitRadius: 0.35
+      faceFlightDirection: 1
+      lifetime: 1.8
+      hitRadius: 0.4
       explosionRadius: 1.8
-      visualSize: 0.55
+      visualSize: 0.9
       fallbackColor: {r: 1, g: 0.85, b: 0.3, a: 1}
       impactSound: {fileID: 0}
       knockback:

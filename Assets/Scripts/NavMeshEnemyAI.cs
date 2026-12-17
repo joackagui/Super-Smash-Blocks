@@ -401,6 +401,8 @@ public class NavMeshEnemyAI : MonoBehaviour
 
         if (Random.value >= rangedAttackChance) return;
 
+        // Like a player: stop, then Attack 2 standing still throws or shoots.
+        character.Move(Vector2.zero);
         character.RangedAttack(dx >= 0f ? 1 : -1);
     }
 

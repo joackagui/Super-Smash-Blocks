@@ -19,13 +19,15 @@ public class Projectile : MonoBehaviour
         public float gravity = 0f;
         [Tooltip("Spin while flying, degrees per second. 0 = points where it flies.")]
         public float spinSpeed = 0f;
+        [Tooltip("Turn the model to point where it flies. Off = keep the model's own rotation (or its own spin animation, like the batarang).")]
+        public bool faceFlightDirection = true;
         [Tooltip("Seconds before it disappears (or blows up if it explodes).")]
         public float lifetime = 1f;
         [Tooltip("Radius of the touch check, in meters.")]
         public float hitRadius = 0.25f;
         [Tooltip("Above 0, it explodes and hits every fighter in this radius (meters).")]
         public float explosionRadius = 0f;
-        [Tooltip("Size of the model's longest side, in meters.")]
+        [Tooltip("Size of the model's longest side, in meters. 0 = keep the model's own size.")]
         public float visualSize = 0.5f;
         [Tooltip("Color of the stand-in shape when there is no model.")]
         public Color fallbackColor = new Color(1f, 0.85f, 0.3f);
@@ -56,6 +58,7 @@ public class Projectile : MonoBehaviour
     private Settings settings;
     private Vector3 velocity;
     private Transform visual;
+    public Transform Visual => visual;
     private float dieTime;
     private bool finished;
     private static readonly Collider[] overlapHits = new Collider[16];
@@ -98,12 +101,29 @@ public class Projectile : MonoBehaviour
         v.transform.localPosition = Vector3.zero;
         v.transform.localRotation = Quaternion.identity;
 
-        // The model only shows; the projectile does its own hit checks.
-        foreach (Collider c in v.GetComponentsInChildren<Collider>()) Destroy(c);
-        foreach (Rigidbody rbChild in v.GetComponentsInChildren<Rigidbody>()) Destroy(rbChild);
+        // The model only shows; the projectile does its own hit checks and moves
+        // itself. Its colliders, physics and scripts (like the old Batarang
+        // script) are switched off at once and removed, so they never hit anyone.
+        foreach (MonoBehaviour script in v.GetComponentsInChildren<MonoBehaviour>())
+        {
+            script.enabled = false;
+            Destroy(script);
+        }
+        foreach (Collider c in v.GetComponentsInChildren<Collider>())
+        {
+            c.enabled = false;
+            Destroy(c);
+        }
+        foreach (Rigidbody rbChild in v.GetComponentsInChildren<Rigidbody>())
+        {
+            rbChild.isKinematic = true;
+            Destroy(rbChild);
+        }
 
         FitSize(v.transform, s.visualSize);
-        transform.rotation = Quaternion.LookRotation(velocity.sqrMagnitude > 0f ? velocity : Vector3.right * dir, Vector3.up);
+        transform.rotation = s.faceFlightDirection
+            ? Quaternion.LookRotation(velocity.sqrMagnitude > 0f ? velocity : Vector3.right * dir, Vector3.up)
+            : Quaternion.identity;
         return v.transform;
     }
 
@@ -143,7 +163,7 @@ public class Projectile : MonoBehaviour
             // Spins end over end, like a thrown knife.
             visual.Rotate(Vector3.right, settings.spinSpeed * dt, Space.Self);
         }
-        else if (velocity.sqrMagnitude > 0.0001f)
+        else if (settings.faceFlightDirection && velocity.sqrMagnitude > 0.0001f)
         {
             transform.rotation = Quaternion.LookRotation(velocity, Vector3.up);
         }

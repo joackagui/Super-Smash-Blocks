@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-// Red Hood's ranged attack (Attack 2 + left or right): quick pistol shots,
+// Red Hood's ranged attack (Attack 2 standing still): quick pistol shots,
 // first from the right gun, then from the left.
 public class RedHood : Character
 {

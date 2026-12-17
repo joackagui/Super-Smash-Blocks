@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-// Joker's ranged attack (Attack 2 + left or right): he throws something at
+// Joker's ranged attack (Attack 2 standing still): he throws something at
 // random, never the same thing twice in a row. A knife flies fast and
 // straight, a pistol tumbles in an arc and goes off when it hits, and
 // dynamite lobs in a high arc and blows up everyone nearby.
@@ -28,20 +28,20 @@ public class Joker : Character
     }
 
     [Header("Ranged: random throw")]
-    [Tooltip("Things Joker can throw. Add more models here to widen the surprise.")]
+    [Tooltip("Things Joker can throw. Add more models here to widen the surprise. Speed 13 and gravity 12 match Batman's batarang.")]
     [SerializeField] private Throwable[] throwables = new Throwable[]
     {
         new Throwable("Knife", 1f, new Projectile.Settings(
-            damage: 7f, speed: 22f, launchAngle: 0f, gravity: 0f, spinSpeed: 1080f,
-            lifetime: 0.7f, hitRadius: 0.3f, explosionRadius: 0f, visualSize: 0.6f,
+            damage: 7f, speed: 13f, launchAngle: 5f, gravity: 12f, spinSpeed: 1080f,
+            lifetime: 1f, hitRadius: 0.4f, explosionRadius: 0f, visualSize: 1f,
             knockback: new AttackKnockback(30f, 18f, 45f))),
         new Throwable("Pistol", 1f, new Projectile.Settings(
-            damage: 5f, speed: 14f, launchAngle: 20f, gravity: 18f, spinSpeed: 720f,
-            lifetime: 1.5f, hitRadius: 0.35f, explosionRadius: 0f, visualSize: 0.5f,
+            damage: 5f, speed: 13f, launchAngle: 20f, gravity: 12f, spinSpeed: 720f,
+            lifetime: 1.5f, hitRadius: 0.4f, explosionRadius: 0f, visualSize: 0.85f,
             knockback: new AttackKnockback(45f, 25f, 40f))),
         new Throwable("Dynamite", 1f, new Projectile.Settings(
-            damage: 12f, speed: 11f, launchAngle: 50f, gravity: 20f, spinSpeed: 540f,
-            lifetime: 1.6f, hitRadius: 0.35f, explosionRadius: 1.8f, visualSize: 0.55f,
+            damage: 12f, speed: 13f, launchAngle: 35f, gravity: 12f, spinSpeed: 540f,
+            lifetime: 1.8f, hitRadius: 0.4f, explosionRadius: 1.8f, visualSize: 0.9f,
             knockback: new AttackKnockback(50f, 40f, 95f))),
     };
     [Tooltip("Never throw the same thing twice in a row.")]

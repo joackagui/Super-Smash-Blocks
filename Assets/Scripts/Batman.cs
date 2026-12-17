@@ -2,40 +2,41 @@ using UnityEngine;
 
 public class Batman : Character
 {
+    [Tooltip("Batarang model. Its own scripts and physics are switched off; the projectile moves it.")]
     [SerializeField] private GameObject batarangPrefab;
-    [SerializeField] private float batarangDamage = 9f;
-    [SerializeField] private float batarangImpulse = 1000f;
-    [SerializeField] private float batarangLaunchAngleDegrees = 45f;
-    [SerializeField] private Vector3 batarangScale = new Vector3(10f, 10f, 10f);
+    [Tooltip("How the batarang flies. Speed and gravity match Joker's throwables.")]
+    [SerializeField] private Projectile.Settings batarang =
+        new Projectile.Settings(9f, 13f, 15f, 12f, 0f, 1.5f, 0.4f, 0f, 0f, new AttackKnockback(35f, 20f, 50f))
+        {
+            // The batarang's own Spin animation turns it, as before.
+            faceFlightDirection = false
+        };
+    [Tooltip("Animator state on the batarang model that spins it.")]
+    [SerializeField] private string batarangSpinState = "Base Layer.Spin";
+
+    private Transform throwHand;
 
     protected override void LongDistanceAttack()
     {
-        if (batarangPrefab == null) return;
+        if (throwHand == null) throwHand = FindDeepChild("RightHand");
 
-        Vector3 horizontalForward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
-        if (horizontalForward.sqrMagnitude <= 0f)
+        // Leaves from the hand (at body height), not from the feet, so on the
+        // ground it no longer touches the floor the moment it appears.
+        Vector3 spawn = GetProjectileSpawnPoint(throwHand, 0.5f);
+        Projectile p = Projectile.Spawn(this, batarangPrefab, spawn, FacingDirection, batarang);
+
+        Animator spin = p != null && p.Visual != null ? p.Visual.GetComponentInChildren<Animator>() : null;
+        if (spin != null)
         {
-            horizontalForward = transform.forward.normalized;
+            foreach (AnimatorControllerParameter param in spin.parameters)
+            {
+                if (param.name == "Spin" && param.type == AnimatorControllerParameterType.Bool)
+                {
+                    spin.SetBool("Spin", true);
+                }
+            }
+            int hash = Animator.StringToHash(batarangSpinState);
+            if (spin.HasState(0, hash)) spin.Play(hash, 0, 0f);
         }
-
-        Vector3 spawnPos = transform.position + horizontalForward * 0.5f;
-        GameObject go = Instantiate(batarangPrefab, spawnPos, Quaternion.LookRotation(horizontalForward, Vector3.up));
-        go.transform.localScale = batarangScale;
-
-        float launchAngleRadians = batarangLaunchAngleDegrees * Mathf.Deg2Rad;
-        Vector3 launchDirection = (horizontalForward * Mathf.Cos(launchAngleRadians) + Vector3.up * Mathf.Sin(launchAngleRadians)).normalized;
-
-        Batarang b = go.GetComponent<Batarang>();
-        if (b != null)
-        {
-            b.Initialize(this, launchDirection, batarangDamage, batarangImpulse);
-            StartCoroutine(DelayedLaunch(b, 0f));
-        }
-    }
-
-    private System.Collections.IEnumerator DelayedLaunch(Batarang b, float delay)
-    {
-        yield return new WaitForSeconds(delay);
-        if (b != null) b.StartMoving();
     }
 }

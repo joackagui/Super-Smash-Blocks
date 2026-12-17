@@ -9,6 +9,8 @@ AnimatorOverrideController:
   m_Name: RedHood
   m_Controller: {fileID: 9100000, guid: 9d862fa432a949e99c113a045f406409, type: 2}
   m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: dfe81591c4a24b35983b7e1a5abc504d, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 578c2b0fea244f99953840e12d902b08, type: 2}
   - m_OriginalClip: {fileID: 7400000, guid: 389698d2cf46a4599bfddb51070b66a6, type: 2}
     m_OverrideClip: {fileID: 7400000, guid: aa9a95fa7071d4274b0000e0d31ae5c6, type: 2}
   - m_OriginalClip: {fileID: 7400000, guid: 32f1ac75118c420193fcfcee5a9a9c15, type: 2}
