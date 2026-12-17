@@ -405,7 +405,7 @@ public class WinnerScreenUI : MonoBehaviour
             // One blink per option, however many players are on it. It stops
             // once everyone on the option has confirmed it, and during the fade.
             bool blink = someoneStillChoosingHere && !isLoading;
-            Color c = Color.white;
+            Color c = Color.black;
             c.a = blink ? blinkAlpha : 1f;
             txt.color = c;
             txt.rectTransform.localScale = Vector3.one * (anyoneHere ? selectedScale : unselectedScale);
@@ -528,8 +528,8 @@ public class WinnerScreenUI : MonoBehaviour
         TextMeshProUGUI txt = textObject.AddComponent<TextMeshProUGUI>();
         if (optionFont != null)
         {
-            // The font's own material gives the yellow face and black outline,
-            // as on the main menu.
+            // The font's own material gives the yellow outline, and the black
+            // text color makes the letters black inside, as on the main menu.
             txt.font = optionFont;
             txt.fontSharedMaterial = optionFont.material;
         }
@@ -539,7 +539,7 @@ public class WinnerScreenUI : MonoBehaviour
         txt.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
         txt.alignment = TextAlignmentOptions.Center;
         txt.textWrappingMode = TextWrappingModes.NoWrap;
-        txt.color = Color.white;
+        txt.color = Color.black;
         txt.raycastTarget = false;
         txt.ForceMeshUpdate();
 

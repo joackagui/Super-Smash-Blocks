@@ -56,6 +56,7 @@ public class PauseMenuManager : MonoBehaviour
     private void Awake()
     {
         playerLock = new MenuPlayerLock(lockInactivitySeconds);
+        ApplyMainMenuLook();
         optionStyle.Setup(buttonTexts);
         DisableMouseOnMenu();
         CreatePausedHint();
@@ -299,6 +300,25 @@ public class PauseMenuManager : MonoBehaviour
     {
         ResumeGame();
         SceneManager.LoadScene(mainMenuSceneIndex);
+    }
+
+    // Same look as the main menu's options: the font's own material (yellow
+    // outline) with black letters inside.
+    private void ApplyMainMenuLook()
+    {
+        if (buttonTexts == null)
+            return;
+
+        foreach (TextMeshProUGUI text in buttonTexts)
+        {
+            if (text == null)
+                continue;
+
+            if (text.font != null)
+                text.fontSharedMaterial = text.font.material;
+
+            text.color = new Color(0f, 0f, 0f, text.color.a);
+        }
     }
 
     // The options are plain text: no clicks, no hover tint, and nothing in the

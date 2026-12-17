@@ -1169,7 +1169,7 @@ private IEnumerator HitFlashCoroutine()
             if (!blocking || !pushBoxSides.TryGetValue(other, out float side))
             {
                 // Not touching (or allowed to pass): just keep track of the side.
-                side = Mathf.Abs(dx) > 0.001f ? Mathf.Sign(dx) : (GetInstanceID() < other.GetInstanceID() ? -1f : 1f);
+                side = Mathf.Abs(dx) > 0.001f ? Mathf.Sign(dx) : (GetEntityId().GetHashCode() < other.GetEntityId().GetHashCode() ? -1f : 1f);
                 pushBoxSides[other] = side;
                 if (!blocking) continue;
             }
