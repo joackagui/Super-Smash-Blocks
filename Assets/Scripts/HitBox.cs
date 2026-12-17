@@ -15,11 +15,19 @@ public class Hitbox : MonoBehaviour
     [SerializeField] private float knockbackMultiplier = 1f;
     [Tooltip("Launch angle in degrees for this hitbox. Below 0 uses the angle of the attack being done (set on the fighter).")]
     [SerializeField] private float launchAngleOverride = -1f;
-    [Tooltip("Extra reach in depth (z), so hits still land while fighters step aside to pass each other.")]
-    [SerializeField] private float depthReach = 1f;
+    [Header("Size")]
+    [Tooltip("Fit the hit sphere to the fist or foot model, so a hit only counts when it visibly touches.")]
+    [SerializeField] private bool fitToLimb = true;
+    [Tooltip("Largest radius of a hand hit sphere, in meters.")]
+    [SerializeField] private float maxHandRadius = 0.4f;
+    [Tooltip("Largest radius of a foot hit sphere, in meters.")]
+    [SerializeField] private float maxFootRadius = 0.5f;
+    [Tooltip("How far past the edge of the fist or foot model a hit still counts, in meters.")]
+    [SerializeField] private float extraReach = 0.1f;
 
     private Character ownerCharacter;
     private Collider hitboxCollider;
+    private SphereCollider hitSphere;
     private bool isActive = false;
 
     private HashSet<Character> hitTargets = new HashSet<Character>();
@@ -27,17 +35,55 @@ public class Hitbox : MonoBehaviour
     private void Awake()
     {
         hitboxCollider = GetComponent<Collider>();
+        hitSphere = hitboxCollider as SphereCollider;
+        UpdateHitboxType();
+        if (fitToLimb) FitSphereToLimb();
     }
 
-    public void SetOwner(Character owner)
+    private void UpdateHitboxType()
     {
-        ownerCharacter = owner;
-
         string n = gameObject.name.ToLower();
         if (n.Contains("hand"))
             hitboxType = HitboxType.Hand;
         else if (n.Contains("foot"))
             hitboxType = HitboxType.Foot;
+    }
+
+    // The hit spheres in the prefabs are much bigger than the fists and feet (over a
+    // meter across), so punches landed from far away. Center the sphere on the limb's
+    // model and keep it about the size of the fist or foot.
+    private void FitSphereToLimb()
+    {
+        if (hitSphere == null) return;
+
+        float scale = GetWorldScale();
+        if (scale <= 0.000001f) return;
+
+        float limit = hitboxType == HitboxType.Hand ? maxHandRadius : maxFootRadius;
+        float worldRadius = Mathf.Min(hitSphere.radius * scale, limit);
+
+        MeshFilter meshFilter = GetComponent<MeshFilter>();
+        if (meshFilter != null && meshFilter.sharedMesh != null)
+        {
+            Bounds meshBounds = meshFilter.sharedMesh.bounds;
+            hitSphere.center = meshBounds.center;
+            float meshRadius = Mathf.Max(meshBounds.extents.x, Mathf.Max(meshBounds.extents.y, meshBounds.extents.z)) * scale;
+            worldRadius = Mathf.Min(meshRadius + extraReach, limit);
+        }
+
+        hitSphere.radius = worldRadius / scale;
+    }
+
+    private float GetWorldScale()
+    {
+        Vector3 s = transform.lossyScale;
+        return Mathf.Max(Mathf.Abs(s.x), Mathf.Max(Mathf.Abs(s.y), Mathf.Abs(s.z)));
+    }
+
+    public void SetOwner(Character owner)
+    {
+        ownerCharacter = owner;
+        UpdateHitboxType();
     }
 
     public void Activate()
@@ -65,9 +111,8 @@ public class Hitbox : MonoBehaviour
 
     private void FixedUpdate()
     {
-        // While active, also look a little deeper in z than the hitbox itself,
-        // because fighters step into depth when they pass each other.
-        if (isActive && depthReach > 0f)
+        // Trigger events can be missed while the hitbox moves fast, so check every step.
+        if (isActive)
         {
             DetectOverlappingTargets();
         }
@@ -77,6 +122,9 @@ public class Hitbox : MonoBehaviour
     {
         if (!isActive) return;
         if (ownerCharacter == null) return;
+
+        // Only the opponent's body counts, not their own fists or feet touching ours.
+        if (other.isTrigger) return;
 
         Character target = other.GetComponentInParent<Character>();
 
@@ -193,17 +241,22 @@ public class Hitbox : MonoBehaviour
 
     private void DetectOverlappingTargets()
     {
-        if (hitboxCollider == null) return;
+        if (hitboxCollider == null || !hitboxCollider.enabled) return;
 
-        Bounds bounds = hitboxCollider.bounds;
-        Vector3 extents = bounds.extents + new Vector3(0f, 0f, Mathf.Max(0f, depthReach));
-        Collider[] overlaps = Physics.OverlapBox(
-            bounds.center,
-            extents,
-            Quaternion.identity,
-            Physics.AllLayers,
-            QueryTriggerInteraction.Collide
-        );
+        Collider[] overlaps;
+        if (hitSphere != null)
+        {
+            // Use the real sphere, not its bounding box, whose corners reach further.
+            Vector3 center = transform.TransformPoint(hitSphere.center);
+            float radius = hitSphere.radius * GetWorldScale();
+            overlaps = Physics.OverlapSphere(center, radius, Physics.AllLayers, QueryTriggerInteraction.Collide);
+        }
+        else
+        {
+            Bounds bounds = hitboxCollider.bounds;
+            overlaps = Physics.OverlapBox(bounds.center, bounds.extents, Quaternion.identity,
+                Physics.AllLayers, QueryTriggerInteraction.Collide);
+        }
 
         foreach (Collider overlap in overlaps)
         {

@@ -255,6 +255,15 @@ public class Character : MonoBehaviour
         else if (direction.x < -0.01f) FaceDirection(-1);
     }
 
+    // Turns to face a point without walking (the CPU uses it before attacking).
+    public void FaceTowards(float worldX)
+    {
+        if (isDead || isKnockbackControlLocked || isAttacking) return;
+        float dx = worldX - transform.position.x;
+        if (dx > 0.01f) FaceDirection(1);
+        else if (dx < -0.01f) FaceDirection(-1);
+    }
+
     public virtual void Jump()
     {
         if (isDead || isKnockbackControlLocked || isAttacking || isDodging || isHurt || isLanding) return;

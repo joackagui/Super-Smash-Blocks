@@ -15,6 +15,14 @@ public class NavMeshEnemyAI : MonoBehaviour
     [Header("Attacks")]
     [SerializeField] private float attackCooldown = 0.9f;
     [SerializeField] private float specialAttackChance = 0.35f;
+    // Seconds the CPU waits after the player comes into reach before its first attack.
+    [SerializeField] private float reactionTime = 0.25f;
+    // Chance that the CPU lets an attack chance go by (makes easy mode less precise).
+    [SerializeField] private float attackSkipChance = 0f;
+    // Most height difference (m) between the two bodies for the CPU to swing at the player.
+    [SerializeField] private float attackHeightRange = 1.5f;
+    // Within this distance (m, between body centers) the CPU stops walking to attack.
+    [SerializeField] private float closeEnoughToStop = 1.3f;
 
     [Header("Raycast")]
     [SerializeField] private float visionDistance = 5f;
@@ -73,6 +81,7 @@ public class NavMeshEnemyAI : MonoBehaviour
     private float nextRetreatTime;
 
     private EnemyDifficulty currentDifficulty = EnemyDifficulty.Normal;
+    private float targetInReachSince = -1f;
 
     private void Awake()
     {
@@ -122,13 +131,17 @@ public class NavMeshEnemyAI : MonoBehaviour
         switch (currentDifficulty)
         {
             case EnemyDifficulty.Normal:
+                // The first difficulty in the menu: still chases and attacks, just
+                // slower to react, slower between attacks and it sometimes hesitates.
                 retargetInterval = 0.16f;
                 heartSearchInterval = 0.18f;
-                attackRange = 1.95f;
+                attackRange = 1.6f;
                 jumpHeightThreshold = 0.95f;
                 jumpCooldown = 0.55f;
-                attackCooldown = 1.15f;
-                specialAttackChance = 0.2f;
+                attackCooldown = 1.1f;
+                specialAttackChance = 0.25f;
+                reactionTime = 0.35f;
+                attackSkipChance = 0.25f;
                 visionDistance = 4.5f;
                 targetSideOffset = 0.45f;
                 headAlignThreshold = 0.12f;
@@ -151,11 +164,13 @@ public class NavMeshEnemyAI : MonoBehaviour
             case EnemyDifficulty.Hard:
                 retargetInterval = 0.06f;
                 heartSearchInterval = 0.45f;
-                attackRange = 2.85f;
+                attackRange = 1.8f;
                 jumpHeightThreshold = 0.55f;
                 jumpCooldown = 0.22f;
                 attackCooldown = 0.45f;
                 specialAttackChance = 0.65f;
+                reactionTime = 0.08f;
+                attackSkipChance = 0f;
                 visionDistance = 7.25f;
                 targetSideOffset = 0.9f;
                 headAlignThreshold = 0.2f;
@@ -312,16 +327,55 @@ public class NavMeshEnemyAI : MonoBehaviour
             nextJumpTime = Time.time + jumpCooldown;
         }
 
-        if (!retreating && !escapingHead && !returningToPlatform && heartTarget == null && currentTarget != null)
+        // Attack the player whenever they are within reach, even while going for a heart.
+        if (!retreating && !escapingHead && !returningToPlatform && target != null && IsInAttackReach(target, out float reach))
         {
-            float distanceToTarget = Vector3.Distance(transform.position, currentTarget.position);
+            if (targetInReachSince < 0f) targetInReachSince = Time.time;
 
-            if (distanceToTarget <= attackRange && HasLineOfSight(currentTarget))
-            {
+            // Keep closing in until touching, so short punches still connect.
+            if (reach <= closeEnoughToStop || heartTarget != null)
                 character.Move(Vector2.zero);
-                TryAttack(distanceToTarget);
-            }
+            character.FaceTowards(GetBodyCenter(target).x);
+
+            if (Time.time >= targetInReachSince + reactionTime)
+                TryAttack(reach);
         }
+        else
+        {
+            targetInReachSince = -1f;
+        }
+    }
+
+    // Reach is measured between the two bodies' centers, because the character
+    // prefabs keep their pivots in different places (Joker's mid-body, the others'
+    // at the feet), which made the old distance check miss on some match-ups.
+    private bool IsInAttackReach(Transform player, out float horizontalDistance)
+    {
+        Vector3 me = GetBodyCenter(transform);
+        Vector3 them = GetBodyCenter(player);
+        horizontalDistance = Mathf.Abs(them.x - me.x);
+
+        if (horizontalDistance > attackRange) return false;
+        if (Mathf.Abs(them.y - me.y) > attackHeightRange) return false;
+
+        // Don't swing at a fighter who is dead and waiting to respawn.
+        Character playerCharacter = player.GetComponent<Character>();
+        if (playerCharacter != null && !playerCharacter.CanAcceptActions && !playerCharacter.IsInHitstun)
+            return false;
+
+        return HasLineOfSight(player);
+    }
+
+    private Vector3 GetBodyCenter(Transform t)
+    {
+        if (t == transform && bodyCollider != null && bodyCollider.enabled)
+            return bodyCollider.bounds.center;
+
+        Collider c = t.GetComponent<Collider>();
+        if (c != null && !c.isTrigger && c.enabled)
+            return c.bounds.center;
+
+        return t.position;
     }
 
     private void ResolveTarget()
@@ -477,19 +531,29 @@ public class NavMeshEnemyAI : MonoBehaviour
         return null;
     }
 
+    // True unless a wall or platform is between the CPU and the target. The CPU's
+    // own body, fists and feet, and other triggers never block the view.
     private bool HasLineOfSight(Transform currentTarget)
     {
         if (currentTarget == null) return false;
 
-        Vector3 origin = transform.position + Vector3.up * 1f;
-        Vector3 direction = (currentTarget.position - origin).normalized;
+        Vector3 origin = GetBodyCenter(transform);
+        Vector3 targetPoint = GetBodyCenter(currentTarget);
+        Vector3 toTarget = targetPoint - origin;
+        float distance = toTarget.magnitude;
+        if (distance < 0.01f) return true;
+        if (distance > visionDistance) return false;
 
-        if (Physics.Raycast(origin, direction, out RaycastHit hit, visionDistance))
+        RaycastHit[] hits = Physics.RaycastAll(origin, toTarget / distance, distance, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+        foreach (RaycastHit hit in hits)
         {
-            return hit.transform == currentTarget || hit.transform.IsChildOf(currentTarget);
+            Transform t = hit.transform;
+            if (t == transform || t.IsChildOf(transform)) continue;
+            if (t == currentTarget || t.IsChildOf(currentTarget)) continue;
+            return false;
         }
 
-        return false;
+        return true;
     }
 
     private bool ShouldJumpTowardsTarget(Vector3 currentTargetPosition, bool returnMode)
@@ -511,7 +575,10 @@ public class NavMeshEnemyAI : MonoBehaviour
 
         nextAttackTime = Time.time + attackCooldown;
 
-        if (Random.value < specialAttackChance || distanceToTarget <= attackRange * 0.75f)
+        // Easy mode sometimes hesitates and lets the chance go by.
+        if (attackSkipChance > 0f && Random.value < attackSkipChance) return;
+
+        if (Random.value < specialAttackChance)
             character.Attack2();
         else
             character.Attack1();

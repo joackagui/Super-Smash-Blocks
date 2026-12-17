@@ -15,7 +15,11 @@ public class HeartPickup : MonoBehaviour
     [SerializeField] private float rotationSpeed = 90f;
 
     [SerializeField] private GameObject pickupEffect;
+    [Tooltip("Plays when the heart appears and when it is picked up. Filled in automatically with the HeartSound clip in the editor.")]
+    [SerializeField] private AudioClip heartSound;
+    [Tooltip("Optional different sound for the pickup. Empty = use Heart Sound.")]
     [SerializeField] private AudioClip pickupSound;
+    [SerializeField, Range(0f, 1f)] private float soundVolume = 1f;
 
     [Header("Behavior")]
     [SerializeField] private float panicDistance = 3f;
@@ -48,6 +52,21 @@ public class HeartPickup : MonoBehaviour
     private void Start()
     {
         SnapToNavMeshAtSpawnHeight();
+        PlaySound(heartSound);
+    }
+
+    // Plays the clip at full volume wherever the camera is (2D sound), since the
+    // stage camera is far away and a 3D sound at the heart would be too quiet.
+    private void PlaySound(AudioClip clip)
+    {
+        if (clip == null) return;
+
+        GameObject soundObject = new GameObject("HeartSound");
+        AudioSource source = soundObject.AddComponent<AudioSource>();
+        source.spatialBlend = 0f;
+        source.playOnAwake = false;
+        source.PlayOneShot(clip, soundVolume);
+        Destroy(soundObject, clip.length + 0.1f);
     }
 
     private void Update()
@@ -125,10 +144,7 @@ public class HeartPickup : MonoBehaviour
                 Instantiate(pickupEffect, transform.position, Quaternion.identity);
             }
 
-            if (pickupSound != null)
-            {
-                AudioSource.PlayClipAtPoint(pickupSound, transform.position);
-            }
+            PlaySound(pickupSound != null ? pickupSound : heartSound);
             Destroy(gameObject);
         }
     }
