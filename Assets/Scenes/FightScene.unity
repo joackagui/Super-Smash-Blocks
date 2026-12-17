@@ -3623,7 +3623,7 @@ MonoBehaviour:
   stageImage: {fileID: 851913903}
   defaultBackground: {fileID: 2800000, guid: b9c1fc12ab8df40dab56eb0481f089b6, type: 3}
   stageBackgrounds:
-  - stageName: Gotham
+  - stageName: Gotham City
     texture: {fileID: 2800000, guid: b9c1fc12ab8df40dab56eb0481f089b6, type: 3}
   - stageName: Arkham Asylum
     texture: {fileID: 2800000, guid: fc564ed49c5da4ad9a458e464487b33d, type: 3}
@@ -3632,7 +3632,7 @@ MonoBehaviour:
   - stageName: Joker's Funhouse
     texture: {fileID: 2800000, guid: 34c0f176373e8fc45b4ab1659290e0ea, type: 3}
   stageColors:
-  - stageName: Gotham
+  - stageName: Gotham City
     color: {r: 0.23529412, g: 0.23529412, b: 0.23529412, a: 1}
   - stageName: ACE
     color: {r: 0.056692775, g: 0.24528301, b: 0.06489236, a: 1}
