@@ -65,6 +65,16 @@ public class CameraController : MonoBehaviour
     [Tooltip("Field of view for the victory shot (the old camera always ended the fight at 80).")]
     [SerializeField] private float victoryFieldOfView = 80f;
 
+    [Header("Heart (like the Smash Ball)")]
+    [Tooltip("Keep the healing heart in the shot while it's on the stage.")]
+    [SerializeField] private bool frameHeart = true;
+    [Tooltip("When a heart appears, zoom out to at least this distance for a moment so everyone sees it.")]
+    [SerializeField] private float heartRevealDistance = 30f;
+    [Tooltip("Seconds the wide shot lasts after a heart appears. 0 = no wide shot.")]
+    [SerializeField] private float heartRevealDuration = 1.5f;
+    [Tooltip("How often (seconds) the camera checks whether a heart has appeared.")]
+    [SerializeField] private float heartScanInterval = 0.2f;
+
     [Header("Off-screen view")]
     [Tooltip("Adds the OffscreenFighterIndicator automatically if it isn't on this object.")]
     [SerializeField] private bool enableOffscreenIndicators = true;
@@ -82,6 +92,10 @@ public class CameraController : MonoBehaviour
     private float distance;
     private float distanceVelocity;
     private bool hasFocus;
+
+    private HeartPickup activeHeart;
+    private float heartScanTimer;
+    private float heartRevealUntil = -1f;
 
     public Camera Cam
     {
@@ -132,6 +146,8 @@ public class CameraController : MonoBehaviour
             refreshTimer = 0f;
         }
 
+        UpdateHeart();
+
         if (!TryGetFramingBounds(out Bounds bounds))
         {
             return;
@@ -141,6 +157,12 @@ public class CameraController : MonoBehaviour
         Quaternion rotation = Quaternion.Euler(pitch, 0f, 0f);
 
         float targetDistance = GetDistanceToFit(bounds.extents);
+
+        if (Time.time < heartRevealUntil)
+        {
+            // A heart just appeared: pull back for a moment, like Smash does for the Smash Ball.
+            targetDistance = Mathf.Max(targetDistance, Mathf.Min(heartRevealDistance, maxDistance));
+        }
         Vector3 targetFocus = new Vector3(bounds.center.x, bounds.center.y + verticalFocusOffset, stagePlaneZ);
         targetFocus = ClampFocusToBounds(targetFocus, targetDistance);
 
@@ -283,7 +305,52 @@ public class CameraController : MonoBehaviour
             bounds.Encapsulate(head);
         }
 
+        if (any && frameHeart && activeHeart != null)
+        {
+            Vector3 heart = activeHeart.transform.position;
+            bounds.Encapsulate(ClampToFramingArea(heart + Vector3.up));
+            bounds.Encapsulate(ClampToFramingArea(heart - Vector3.up * 0.5f));
+        }
+
         return any;
+    }
+
+    /// <summary>
+    /// Finds the healing heart when it appears and starts the short wide shot.
+    /// HeartSpawner keeps at most one heart on the stage; once it's picked up it
+    /// is destroyed, so activeHeart turns null and the camera goes back to normal.
+    /// </summary>
+    private void UpdateHeart()
+    {
+        if (!frameHeart && heartRevealDuration <= 0f)
+        {
+            activeHeart = null;
+            return;
+        }
+
+        if (activeHeart != null)
+        {
+            return;
+        }
+
+        heartScanTimer += Time.unscaledDeltaTime;
+        if (heartScanTimer < heartScanInterval)
+        {
+            return;
+        }
+
+        heartScanTimer = 0f;
+        HeartPickup[] hearts = FindObjectsByType<HeartPickup>(FindObjectsInactive.Exclude);
+        if (hearts.Length == 0)
+        {
+            return;
+        }
+
+        activeHeart = hearts[0];
+        if (heartRevealDuration > 0f)
+        {
+            heartRevealUntil = Time.time + heartRevealDuration;
+        }
     }
 
     private Vector3 ClampToFramingArea(Vector3 p)
