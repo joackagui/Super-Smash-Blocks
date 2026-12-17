@@ -238,13 +238,19 @@ public class NavMeshEnemyAI : MonoBehaviour
 
         float deltaX = currentTargetPosition.x - transform.position.x;
 
+        // Heights are compared feet to feet: the prefabs keep their pivots in
+        // different places (Joker's is mid-body), so comparing pivots made the
+        // CPU think Joker was always above it, and Joker think nobody ever was.
+        float myFeetY = GetFeetY(transform);
+        float targetFeetY = currentTarget == heartTarget ? currentTargetPosition.y : GetFeetY(currentTarget);
+
         bool targetAbove =
             Mathf.Abs(deltaX) < headAlignThreshold &&
-            currentTargetPosition.y > transform.position.y + headHeightThreshold;
+            targetFeetY > myFeetY + headHeightThreshold;
 
         bool aiAbove =
             Mathf.Abs(deltaX) < headAlignThreshold &&
-            transform.position.y > currentTargetPosition.y + headHeightThreshold;
+            myFeetY > targetFeetY + headHeightThreshold;
 
         bool isStacked = targetAbove || aiAbove;
 
@@ -321,7 +327,7 @@ public class NavMeshEnemyAI : MonoBehaviour
         moveX = StopAtLedge(moveX);
         character.Move(new Vector2(moveX, 0f));
 
-        if (!retreating && !escapingHead && ShouldJumpTowardsTarget(currentTargetPosition, returningToPlatform) && Time.time >= nextJumpTime)
+        if (!retreating && !escapingHead && ShouldJumpTowardsTarget(currentTargetPosition, targetFeetY - myFeetY, returningToPlatform) && Time.time >= nextJumpTime)
         {
             character.Jump();
             nextJumpTime = Time.time + jumpCooldown;
@@ -364,6 +370,19 @@ public class NavMeshEnemyAI : MonoBehaviour
             return false;
 
         return HasLineOfSight(player);
+    }
+
+    // The bottom of a fighter's body, wherever its prefab keeps the pivot.
+    private float GetFeetY(Transform t)
+    {
+        if (t == transform && bodyCollider != null && bodyCollider.enabled)
+            return bodyCollider.bounds.min.y;
+
+        Collider c = t.GetComponent<Collider>();
+        if (c != null && !c.isTrigger && c.enabled)
+            return c.bounds.min.y;
+
+        return t.position.y;
     }
 
     private Vector3 GetBodyCenter(Transform t)
@@ -556,10 +575,8 @@ public class NavMeshEnemyAI : MonoBehaviour
         return true;
     }
 
-    private bool ShouldJumpTowardsTarget(Vector3 currentTargetPosition, bool returnMode)
+    private bool ShouldJumpTowardsTarget(Vector3 currentTargetPosition, float verticalDelta, bool returnMode)
     {
-        float verticalDelta = currentTargetPosition.y - transform.position.y;
-
         if (returnMode)
         {
             float horizontalDelta = Mathf.Abs(currentTargetPosition.x - transform.position.x);
