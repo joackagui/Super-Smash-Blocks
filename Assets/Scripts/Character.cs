@@ -8,7 +8,8 @@ public class Character : MonoBehaviour
     {
         None,
         Attack1,
-        Attack2
+        Attack2,
+        Ranged
     }
 
     [Header("Movement")]
@@ -78,6 +79,19 @@ public class Character : MonoBehaviour
     [SerializeField] private AttackKnockback specialAir = new AttackKnockback(40f, 35f, 95f, 1.6f);
     [Tooltip("Projectiles this fighter throws (Batman's batarang).")]
     [SerializeField] private AttackKnockback projectileKnockback = new AttackKnockback(35f, 20f, 50f);
+
+    [Header("Ranged attack (Attack 2 + left or right)")]
+    [Tooltip("How far left or right the stick or keys must be held, while pressing Attack 2, to throw or shoot instead of kicking.")]
+    [SerializeField] private float rangedInputThreshold = 0.5f;
+    [Tooltip("Seconds before the ranged attack can be used again. Pressing it sooner does a kick.")]
+    [SerializeField] private float rangedCooldown = 1f;
+    [Tooltip("Seconds from the start of the throw animation to the moment the object leaves the hand.")]
+    [SerializeField] private float rangedReleaseTime = 0.1f;
+    [Tooltip("Sound when the ranged attack starts. Empty = the Attack 2 sound.")]
+    public AudioClip rangedClip;
+    private float nextRangedTime = 0f;
+    private int queuedRangedDirection = 1;
+    private Coroutine rangedReleaseRoutine;
 
     [Header("Hitlag (both fighters freeze on hit)")]
     [Tooltip("1 = Smash's hitlag (about 0.2 s on a strong hit). 0 turns it off.")]
@@ -171,6 +185,7 @@ public class Character : MonoBehaviour
     private static readonly int PARAM_ATTACK1_AIR     = Animator.StringToHash("Attack1Air");
     private static readonly int PARAM_ATTACK2_GROUND  = Animator.StringToHash("Attack2Ground");
     private static readonly int PARAM_ATTACK2_AIR     = Animator.StringToHash("Attack2Air");
+    private static readonly int PARAM_RANGED          = Animator.StringToHash("Ranged");
     private static readonly int PARAM_INTRO           = Animator.StringToHash("Intro");
     private static readonly int PARAM_DODGE           = Animator.StringToHash("Dodge");
     private static readonly int PARAM_HURT            = Animator.StringToHash("Hurt");
@@ -182,6 +197,8 @@ public class Character : MonoBehaviour
     private static readonly int STATE_SPECIAL_ATTACK_GROUND_1 = Animator.StringToHash("Base Layer.SpecialAttackGround1");
     private static readonly int STATE_SPECIAL_ATTACK_GROUND_2 = Animator.StringToHash("Base Layer.SpecialAttackGround2");
     private static readonly int STATE_SPECIAL_ATTACK_AIR      = Animator.StringToHash("Base Layer.SpecialAttackAir");
+    private static readonly int STATE_RANGED_ATTACK_GROUND    = Animator.StringToHash("Base Layer.RangedAttackGround");
+    private static readonly int STATE_RANGED_ATTACK_AIR       = Animator.StringToHash("Base Layer.RangedAttackAir");
     private static readonly int STATE_LANDING              = Animator.StringToHash("Base Layer.Landing");
     private static readonly int STATE_DEATH                = Animator.StringToHash("Base Layer.Death");
     private static readonly int STATE_GROUND_DODGE         = Animator.StringToHash("Base Layer.GroundDodge");
@@ -221,6 +238,8 @@ public class Character : MonoBehaviour
     public int FacingDirection => facingDirection >= 0 ? 1 : -1;
 
     public bool IsInHitstun => isKnockbackControlLocked;
+
+    public bool IsRangedReady => Time.time >= nextRangedTime;
 
     public bool IsAttackAnimationActive()
     {
@@ -317,7 +336,23 @@ public class Character : MonoBehaviour
         ExecuteAttack1();
     }
 
+    // Attack 2 is the kick. Held together with left or right it becomes the
+    // fighter's ranged attack instead, like Smash's side special.
     public virtual void Attack2()
+    {
+        if (isDead || animator == null || isKnockbackControlLocked) return;
+
+        if (Mathf.Abs(moveInput.x) >= rangedInputThreshold && IsRangedReady)
+        {
+            RangedAttack(moveInput.x > 0f ? 1 : -1);
+            return;
+        }
+
+        Kick();
+    }
+
+    // Attack 2 without the ranged check (the CPU kicks even while walking).
+    public void Kick()
     {
         if (isDead || animator == null || isKnockbackControlLocked) return;
 
@@ -327,22 +362,108 @@ public class Character : MonoBehaviour
             return;
         }
 
-        PerformAttack2();
+        ExecuteAttack2();
     }
 
-    // The special attack and the ranged throw that goes with it (Batman's
-    // batarang) always happen together, whether pressed now or queued.
-    private void PerformAttack2()
+    // Turns to the given side (+1 right, -1 left) and throws or shoots.
+    // The CPU calls this directly.
+    public void RangedAttack(int direction)
     {
-        if (ExecuteAttack2())
+        if (isDead || animator == null || isKnockbackControlLocked) return;
+        if (!IsRangedReady) return;
+
+        if (isAttacking || isDodging || isHurt || isLanding)
         {
-            LongDistanceAttack();
+            queuedAttack = QueuedAttackType.Ranged;
+            queuedRangedDirection = direction >= 0 ? 1 : -1;
+            return;
         }
+
+        ExecuteRangedAttack(direction);
     }
 
+    // Spawns what the fighter throws or shoots. Called when the object leaves
+    // the hand (Range Release Time after the throw starts).
     protected virtual void LongDistanceAttack()
     {
         
+    }
+
+    private void ExecuteRangedAttack(int direction)
+    {
+        if (isKnockbackControlLocked || !IsRangedReady) return;
+
+        FaceDirection(direction >= 0 ? 1 : -1);
+        lastAttackTime = Time.time;
+        nextRangedTime = Time.time + rangedCooldown;
+        isAttacking = true;
+        if (rangedClip != null) sfxSource.PlayOneShot(rangedClip);
+        else ReproduceAttack2Clip();
+        queuedAttack = QueuedAttackType.None;
+        DeactivateAllHitboxes();
+        ClearAllTriggers();
+        animator.SetTrigger(PARAM_RANGED);
+
+        CancelRangedRelease();
+        rangedReleaseRoutine = StartCoroutine(ReleaseRangedAfter(rangedReleaseTime));
+    }
+
+    private IEnumerator ReleaseRangedAfter(float delay)
+    {
+        if (delay > 0f) yield return new WaitForSeconds(delay);
+        rangedReleaseRoutine = null;
+        if (isDead || isKnockbackControlLocked) yield break;
+        LongDistanceAttack();
+    }
+
+    private void CancelRangedRelease()
+    {
+        if (rangedReleaseRoutine != null)
+        {
+            StopCoroutine(rangedReleaseRoutine);
+            rangedReleaseRoutine = null;
+        }
+    }
+
+    // ---- Helpers for the fighters' ranged attacks ----
+
+    protected bool IsActingFree => !isDead && !isKnockbackControlLocked;
+
+    protected void PlaySound(AudioClip clip)
+    {
+        if (clip != null && sfxSource != null) sfxSource.PlayOneShot(clip);
+    }
+
+    // Finds a child at any depth by name (hands, held guns, knives...).
+    protected Transform FindDeepChild(string childName)
+    {
+        return FindDeepChild(transform, childName);
+    }
+
+    protected static Transform FindDeepChild(Transform parent, string childName)
+    {
+        foreach (Transform child in parent)
+        {
+            if (child.name == childName) return child;
+            Transform found = FindDeepChild(child, childName);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    // Where a projectile starts: in front of the fighter at the given point's
+    // height (a hand or a gun), kept inside the body's height and on the fight line.
+    protected Vector3 GetProjectileSpawnPoint(Transform from, float forwardOffset)
+    {
+        Vector3 basePos = from != null ? from.position : transform.position;
+        float y = basePos.y;
+        if (bodyCollider != null && bodyCollider.enabled)
+        {
+            Bounds b = bodyCollider.bounds;
+            y = Mathf.Clamp(y, b.center.y - b.extents.y * 0.3f, b.max.y - 0.1f);
+        }
+        float x = (from != null ? from.position.x : transform.position.x) + FacingDirection * forwardOffset;
+        return new Vector3(x, y, transform.position.z);
     }
 
     // Kept for older callers: the launch direction comes from where the attacker stands.
@@ -418,6 +539,7 @@ public class Character : MonoBehaviour
         lastHitTime = Time.time;
 
         queuedAttack = QueuedAttackType.None;
+        CancelRangedRelease();
         isAttacking = false;
         isDodging = false;
         isHurt = true;
@@ -765,6 +887,7 @@ public class Character : MonoBehaviour
         animator.ResetTrigger(PARAM_ATTACK1_AIR);
         animator.ResetTrigger(PARAM_ATTACK2_GROUND);
         animator.ResetTrigger(PARAM_ATTACK2_AIR);
+        animator.ResetTrigger(PARAM_RANGED);
         animator.ResetTrigger(PARAM_DODGE);
         animator.ResetTrigger(PARAM_HURT);
         animator.ResetTrigger(PARAM_DEATH);
@@ -1187,6 +1310,7 @@ private IEnumerator HitFlashCoroutine()
     {
         if (isDead) return;
         isDead = true;
+        CancelRangedRelease();
         CancelTimedInvulnerability();
         StopRespawnBlink();
         queuedAttack = QueuedAttackType.None;
@@ -1245,6 +1369,7 @@ private IEnumerator HitFlashCoroutine()
         jumpsRemaining = 2;
         airDodgeUsed = false;
         nextDodgeTime = 0f;
+        nextRangedTime = 0f;
         noGroundSince = -1f;
         isAttacking = false;
         isDodging = false;
@@ -1469,7 +1594,12 @@ private IEnumerator HitFlashCoroutine()
         }
         else if (queuedAttack == QueuedAttackType.Attack2)
         {
-            PerformAttack2();
+            ExecuteAttack2();
+        }
+        else if (queuedAttack == QueuedAttackType.Ranged)
+        {
+            if (IsRangedReady) ExecuteRangedAttack(queuedRangedDirection);
+            else ExecuteAttack2();
         }
     }
 
@@ -1521,7 +1651,9 @@ private IEnumerator HitFlashCoroutine()
             || stateHash == STATE_BASE_ATTACK_AIR
             || stateHash == STATE_SPECIAL_ATTACK_GROUND_1
             || stateHash == STATE_SPECIAL_ATTACK_GROUND_2
-            || stateHash == STATE_SPECIAL_ATTACK_AIR;
+            || stateHash == STATE_SPECIAL_ATTACK_AIR
+            || stateHash == STATE_RANGED_ATTACK_GROUND
+            || stateHash == STATE_RANGED_ATTACK_AIR;
     }
 
     private void UpdateLandingState()

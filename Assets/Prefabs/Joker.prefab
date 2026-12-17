@@ -1020,6 +1020,70 @@ MonoBehaviour:
   exitClip: {fileID: 8300000, guid: e1cd3ae2d9273a642a2e572ef5adaaf4, type: 3}
   hitFlashDuration: 0.5
   hitFlashColor: {r: 1, g: 0, b: 0, a: 1}
+  rangedReleaseTime: 0.15
+  throwables:
+  - name: Knife
+    model: {fileID: 938691790089588423, guid: 3323f4f564b2c4a5e9a17bd2882a3dec, type: 3}
+    chance: 1
+    settings:
+      damage: 7
+      speed: 22
+      launchAngle: 0
+      gravity: 0
+      spinSpeed: 1080
+      lifetime: 0.7
+      hitRadius: 0.3
+      explosionRadius: 0
+      visualSize: 0.6
+      fallbackColor: {r: 1, g: 0.85, b: 0.3, a: 1}
+      impactSound: {fileID: 0}
+      knockback:
+        launchAngle: 30
+        baseKnockback: 18
+        knockbackGrowth: 45
+        damageMultiplier: 1
+  - name: Pistol
+    model: {fileID: 4059679530209316958, guid: 5bdc69543abfe4df08ffb24342961aee, type: 3}
+    chance: 1
+    settings:
+      damage: 5
+      speed: 14
+      launchAngle: 20
+      gravity: 18
+      spinSpeed: 720
+      lifetime: 1.5
+      hitRadius: 0.35
+      explosionRadius: 0
+      visualSize: 0.5
+      fallbackColor: {r: 1, g: 0.85, b: 0.3, a: 1}
+      impactSound: {fileID: 8300000, guid: d18ed4b5ec6fc4e59bebecd5664fa744, type: 3}
+      knockback:
+        launchAngle: 45
+        baseKnockback: 25
+        knockbackGrowth: 40
+        damageMultiplier: 1
+  - name: Dynamite
+    model: {fileID: 6104846043983965266, guid: 353a87082fb49423a9209fc48b7edccf, type: 3}
+    chance: 1
+    settings:
+      damage: 12
+      speed: 11
+      launchAngle: 50
+      gravity: 20
+      spinSpeed: 540
+      lifetime: 1.6
+      hitRadius: 0.35
+      explosionRadius: 1.8
+      visualSize: 0.55
+      fallbackColor: {r: 1, g: 0.85, b: 0.3, a: 1}
+      impactSound: {fileID: 0}
+      knockback:
+        launchAngle: 50
+        baseKnockback: 40
+        knockbackGrowth: 95
+        damageMultiplier: 1
+  neverSameTwiceInARow: 1
+  heldKnifeName: Knife
 --- !u!95 &5740207655200998889
 Animator:
   serializedVersion: 7
@@ -1030,7 +1094,7 @@ Animator:
   m_GameObject: {fileID: 5670371311957609786}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: ef7085bbb402b4dc69207ddc5afc5f11, type: 2}
+  m_Controller: {fileID: 22100000, guid: e91b7008180042ff86cc458fc6649e7d, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0

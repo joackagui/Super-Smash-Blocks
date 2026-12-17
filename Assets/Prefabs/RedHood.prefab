@@ -508,6 +508,8 @@ MonoBehaviour:
   exitClip: {fileID: 8300000, guid: d8f9b7446c0f52c4bb46f6d9a9528d4a, type: 3}
   hitFlashDuration: 0.5
   hitFlashColor: {r: 1, g: 0, b: 0, a: 1}
+  rangedReleaseTime: 0.12
+  shotClip: {fileID: 8300000, guid: f30a68f67126d4ac8838db3ea4867ebe, type: 3}
 --- !u!54 &6743990722106017405
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -566,7 +568,7 @@ Animator:
   m_GameObject: {fileID: 4165417100620128824}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: db6370b5902a545368c5a1cd0cbc1d13, type: 2}
+  m_Controller: {fileID: 22100000, guid: e01ba64a871542378aa09ffad53cc390, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0

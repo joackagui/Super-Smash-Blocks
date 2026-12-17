@@ -19,6 +19,17 @@ public class NavMeshEnemyAI : MonoBehaviour
     [SerializeField] private float reactionTime = 0.25f;
     // Chance that the CPU lets an attack chance go by (makes easy mode less precise).
     [SerializeField] private float attackSkipChance = 0f;
+
+    [Header("Ranged attack")]
+    [Tooltip("Chance, at each check, to throw or shoot when the player is too far to hit.")]
+    [SerializeField] private float rangedAttackChance = 0.35f;
+    [Tooltip("Seconds between those checks.")]
+    [SerializeField] private float rangedCheckInterval = 0.5f;
+    [Tooltip("Farthest horizontal distance (meters) to throw or shoot from.")]
+    [SerializeField] private float rangedMaxDistance = 9f;
+    [Tooltip("Largest height difference (meters) to throw or shoot at.")]
+    [SerializeField] private float rangedHeightRange = 1.2f;
+    private float nextRangedCheckTime;
     // Most height difference (m) between the two bodies for the CPU to swing at the player.
     [SerializeField] private float attackHeightRange = 1.5f;
     // Within this distance (m, between body centers) the CPU stops walking to attack.
@@ -142,6 +153,8 @@ public class NavMeshEnemyAI : MonoBehaviour
                 specialAttackChance = 0.25f;
                 reactionTime = 0.35f;
                 attackSkipChance = 0.25f;
+                rangedAttackChance = 0.25f;
+                rangedCheckInterval = 0.7f;
                 visionDistance = 4.5f;
                 targetSideOffset = 0.45f;
                 headAlignThreshold = 0.12f;
@@ -171,6 +184,8 @@ public class NavMeshEnemyAI : MonoBehaviour
                 specialAttackChance = 0.65f;
                 reactionTime = 0.08f;
                 attackSkipChance = 0f;
+                rangedAttackChance = 0.5f;
+                rangedCheckInterval = 0.4f;
                 visionDistance = 7.25f;
                 targetSideOffset = 0.9f;
                 headAlignThreshold = 0.2f;
@@ -349,7 +364,44 @@ public class NavMeshEnemyAI : MonoBehaviour
         else
         {
             targetInReachSince = -1f;
+
+            // Too far to hit: sometimes throw or shoot instead.
+            if (!retreating && !escapingHead && !returningToPlatform && target != null && heartTarget == null)
+                TryRangedAttack(target);
         }
+    }
+
+    private void TryRangedAttack(Transform player)
+    {
+        if (Time.time < nextRangedCheckTime) return;
+        nextRangedCheckTime = Time.time + rangedCheckInterval;
+
+        if (!character.IsRangedReady || !character.CanAcceptActions) return;
+
+        Vector3 me = GetBodyCenter(transform);
+        Vector3 them = GetBodyCenter(player);
+        float dx = them.x - me.x;
+        if (Mathf.Abs(dx) <= attackRange || Mathf.Abs(dx) > rangedMaxDistance) return;
+        if (Mathf.Abs(them.y - me.y) > rangedHeightRange) return;
+
+        Character playerCharacter = player.GetComponent<Character>();
+        if (playerCharacter != null && playerCharacter.IsDead) return;
+
+        // Nothing solid in the way.
+        Vector3 toThem = them - me;
+        RaycastHit[] hits = Physics.RaycastAll(me, toThem.normalized, toThem.magnitude, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+        foreach (RaycastHit hit in hits)
+        {
+            Transform t = hit.transform;
+            if (t == transform || t.IsChildOf(transform)) continue;
+            if (t == player || t.IsChildOf(player)) continue;
+            if (hit.collider.CompareTag("Platform")) continue;
+            return;
+        }
+
+        if (Random.value >= rangedAttackChance) return;
+
+        character.RangedAttack(dx >= 0f ? 1 : -1);
     }
 
     // Reach is measured between the two bodies' centers, because the character
@@ -596,7 +648,7 @@ public class NavMeshEnemyAI : MonoBehaviour
         if (attackSkipChance > 0f && Random.value < attackSkipChance) return;
 
         if (Random.value < specialAttackChance)
-            character.Attack2();
+            character.Kick();
         else
             character.Attack1();
     }
