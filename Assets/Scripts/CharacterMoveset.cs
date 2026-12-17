@@ -11,7 +11,10 @@ using UnityEngine;
 //           from where the fighter faces; fighters can't turn around in the air).
 //   Special: neutral = batarang, side = cape (sends projectiles back and hurts
 //           whoever hits Batman while it is out), up = rising uppercut that
-//           leaves him falling helpless until he lands.
+//           leaves him falling helpless until he lands, down = sonic blaster:
+//           hold Special to charge it (up to 1.2 s), let go to fire a sound wave
+//           that pushes fighters in front away without hurting them (Batman's
+//           take on Mario's F.L.U.D.D.). It works on the ground and in the air.
 // The moves are animator states played straight from code (CrossFade), so the
 // shared Fighter controller needs no new triggers.
 public partial class Character
@@ -24,7 +27,8 @@ public partial class Character
         ForwardSmashCharge, ForwardSmash, UpSmashCharge, UpSmash,
         DashAttack,
         NeutralAir, ForwardAir, BackAir, UpAir, DownAir,
-        SideSpecial, UpSpecial
+        SideSpecial, UpSpecial,
+        DownSpecialCharge, DownSpecial
     }
 
     private enum HeldDirection { None, Neutral, Up, Down, Forward }
@@ -66,6 +70,20 @@ public partial class Character
     [SerializeField] private float capeCounterDamage = 4f;
     [Tooltip("How the cape counter launches the opponent.")]
     [SerializeField] private AttackKnockback capeCounter = new AttackKnockback(45f, 20f, 40f);
+    [Tooltip("Down special: longest the sonic blaster can charge, in seconds. It fires by itself after this.")]
+    [SerializeField] private float sonicMaxCharge = 1.2f;
+    [Tooltip("Down special: damage (%) of the sound wave. 0 = it only pushes, like Mario's water.")]
+    [SerializeField] private float sonicDamage = 0f;
+    [Tooltip("Down special: launch angle of the push, in degrees above horizontal.")]
+    [SerializeField] private float sonicLaunchAngle = 15f;
+    [Tooltip("Down special: how hard an uncharged wave pushes (Smash base knockback).")]
+    [SerializeField] private float sonicMinPush = 25f;
+    [Tooltip("Down special: how hard a fully charged wave pushes (Smash base knockback).")]
+    [SerializeField] private float sonicMaxPush = 60f;
+    [Tooltip("Down special: how far in front of Batman the wave reaches, uncharged and fully charged (m).")]
+    [SerializeField] private Vector2 sonicRange = new Vector2(2f, 3.5f);
+    [Tooltip("Down special: color of the sound wave flash.")]
+    [SerializeField] private Color sonicColor = new Color(0.6f, 0.9f, 1f, 0.6f);
     [Tooltip("Minimum seconds between two hits of a multi-hit move (down air, up special) on the same fighter.")]
     [SerializeField] private float multiHitRehitDelay = 0.05f;
 
@@ -122,12 +140,16 @@ public partial class Character
     private static readonly int STATE_SIDE_SPECIAL   = Animator.StringToHash("Base Layer.SideSpecial");
     private static readonly int STATE_UP_SPECIAL     = Animator.StringToHash("Base Layer.UpSpecial");
     private static readonly int STATE_HELPLESS_FALL  = Animator.StringToHash("Base Layer.HelplessFall");
+    private static readonly int STATE_DSPECIAL_CHARGE = Animator.StringToHash("Base Layer.DownSpecialCharge");
+    private static readonly int STATE_DOWN_SPECIAL   = Animator.StringToHash("Base Layer.DownSpecial");
 
     // Overridden by fighters that use the moveset (Batman).
     protected virtual bool UsesSmashMoveset => false;
 
     private bool smashMovesetReady = false;
     private bool attackHeld = false;
+    private bool specialHeld = false;
+    private float sonicCharge = 0f;
     private bool groundAttackPending = false;
     private bool pendingForceUp = false;
     private float groundAttackPressTime = -1f;
@@ -152,6 +174,12 @@ public partial class Character
     public void SetAttackHeld(bool held)
     {
         attackHeld = held;
+    }
+
+    // Player sends whether Special is held every frame (to charge the down special).
+    public void SetSpecialHeld(bool held)
+    {
+        specialHeld = held;
     }
 
     public bool IsHelpless => isHelpless;
@@ -222,7 +250,11 @@ public partial class Character
         if (chargingMove != SmashMove.None)
         {
             float held = Time.time - chargeStartTime;
-            if (!attackHeld || held >= smashMaxCharge || !isGrounded) ReleaseSmashAttack(held);
+            if (chargingMove == SmashMove.DownSpecialCharge)
+            {
+                if (!specialHeld || held >= sonicMaxCharge) ReleaseSonicBlaster(held);
+            }
+            else if (!attackHeld || held >= smashMaxCharge || !isGrounded) ReleaseSmashAttack(held);
         }
     }
 
@@ -470,7 +502,13 @@ public partial class Character
             return;
         }
 
-        // Neutral (or down): the batarang.
+        if (moveInput.y < -0.5f)
+        {
+            StartDownSpecial();
+            return;
+        }
+
+        // Neutral: the batarang.
         if (IsRangedReady) ExecuteRangedAttack(FacingDirection);
     }
 
@@ -504,6 +542,54 @@ public partial class Character
         }
     }
 
+    // Down special: starts charging the sonic blaster while Special stays held.
+    private void StartDownSpecial()
+    {
+        chargingMove = SmashMove.DownSpecialCharge;
+        chargeStartTime = Time.time;
+        PlayMove(SmashMove.DownSpecialCharge, false);
+    }
+
+    private void ReleaseSonicBlaster(float heldTime)
+    {
+        sonicCharge = sonicMaxCharge > 0f ? Mathf.Clamp01(heldTime / sonicMaxCharge) : 0f;
+        chargingMove = SmashMove.None;
+        PlayMove(SmashMove.DownSpecial);
+    }
+
+    // Animation event of the DownSpecial clip: the sound wave goes out in front.
+    public void FireSonicPush()
+    {
+        if (isDead) return;
+
+        int facing = FacingDirection;
+        float range = Mathf.Lerp(sonicRange.x, sonicRange.y, sonicCharge);
+        float radius = range * 0.5f;
+        Vector3 center = transform.position + Vector3.up * 1.2f + Vector3.right * facing * radius;
+        AttackKnockback push = new AttackKnockback(sonicLaunchAngle, Mathf.Lerp(sonicMinPush, sonicMaxPush, sonicCharge), 0f, 1f);
+
+        Collider[] overlaps = Physics.OverlapSphere(center, radius, Physics.AllLayers, QueryTriggerInteraction.Collide);
+        System.Collections.Generic.HashSet<Character> done = new System.Collections.Generic.HashSet<Character>();
+        foreach (Collider c in overlaps)
+        {
+            if (c == null) continue;
+            Character target = c.GetComponentInParent<Character>();
+            if (target == null || target == this || target.IsDead || done.Contains(target)) continue;
+            done.Add(target);
+            target.TakeHit(new HitData
+            {
+                damage = sonicDamage,
+                attacker = this,
+                directionX = facing,
+                knockback = push,
+                knockbackMultiplier = 1f,
+                attackerFreezes = false
+            });
+        }
+
+        ExplosionFlash.Create(center, radius, sonicColor, 0.25f);
+    }
+
     // ---- Playing a move ----
 
     private void PlayMove(SmashMove move, bool playSound = true)
@@ -524,7 +610,7 @@ public partial class Character
 
         if (playSound)
         {
-            if (move == SmashMove.SideSpecial || move == SmashMove.UpSpecial) ReproduceAttack2Clip();
+            if (move == SmashMove.SideSpecial || move == SmashMove.UpSpecial || move == SmashMove.DownSpecial) ReproduceAttack2Clip();
             else ReproduceAttack1Clip();
         }
     }
@@ -558,6 +644,8 @@ public partial class Character
             case SmashMove.DownAir: return STATE_DAIR;
             case SmashMove.SideSpecial: return STATE_SIDE_SPECIAL;
             case SmashMove.UpSpecial: return STATE_UP_SPECIAL;
+            case SmashMove.DownSpecialCharge: return STATE_DSPECIAL_CHARGE;
+            case SmashMove.DownSpecial: return STATE_DOWN_SPECIAL;
         }
         return 0;
     }
@@ -570,7 +658,8 @@ public partial class Character
             || hash == STATE_USMASH_CHARGE || hash == STATE_USMASH
             || hash == STATE_NAIR || hash == STATE_FAIR || hash == STATE_BAIR
             || hash == STATE_UAIR || hash == STATE_DAIR
-            || hash == STATE_SIDE_SPECIAL || hash == STATE_UP_SPECIAL;
+            || hash == STATE_SIDE_SPECIAL || hash == STATE_UP_SPECIAL
+            || hash == STATE_DSPECIAL_CHARGE || hash == STATE_DOWN_SPECIAL;
     }
 
     private bool IsMovesetStateActive()

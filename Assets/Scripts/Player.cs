@@ -299,6 +299,8 @@ public class Player : MonoBehaviour
         character.Move(move);
         // Held Attack charges a smash attack (fighters with the Smash moveset).
         character.SetAttackHeld(attack1Action != null && attack1Action.IsPressed());
+        // Held Special charges Batman's down special (sonic blaster).
+        character.SetSpecialHeld(attack2Action != null && attack2Action.IsPressed());
 
         if (!character.CanAcceptActions)
         {
