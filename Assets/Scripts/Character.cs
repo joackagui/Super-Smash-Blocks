@@ -99,11 +99,19 @@ public class Character : MonoBehaviour
     [Tooltip("Fighters push each other apart instead of walking through, like in Smash. Rolling (dodge) and jumping over still pass.")]
     [SerializeField] private bool blockOtherFighters = true;
     [Tooltip("Half the width of the space a fighter takes up (m). Two fighters stay twice this far apart.")]
-    [SerializeField] private float pushBoxHalfWidth = 0.45f;
+    [SerializeField] private float pushBoxHalfWidth = 0.55f;
     [Tooltip("How much the two bodies must overlap in height to push each other (0 to 1). Lower = harder to jump over.")]
     [SerializeField] private float pushBoxHeightOverlap = 0.3f;
+    [Tooltip("How fast a fighter can shove an opponent who is standing still (m/s). 0 = nobody can be pushed. If both walk into each other, neither moves.")]
+    [SerializeField] private float pushWalkSpeed = 1.5f;
+    [Tooltip("How fast two overlapping fighters are moved apart (m/s at most).")]
+    [SerializeField] private float pushSeparationSpeed = 8f;
 
     private static readonly List<Character> activeCharacters = new List<Character>();
+    // Which side of each other fighter this one is on (+1 right, -1 left). It only
+    // changes while the two are not blocking each other (apart, jumping over, rolling),
+    // so a fighter can never be pushed out the other side.
+    private readonly Dictionary<Character, float> pushBoxSides = new Dictionary<Character, float>();
     private float hitstunEndTime = 0f;
     private Character lastAttacker;
     private float lastHitTime = -999f;
@@ -854,8 +862,8 @@ private IEnumerator HitFlashCoroutine()
             animator.SetBool(PARAM_IS_WALKING, isWalking);
         }
 
-        float pushX = CalculatePushBoxCorrection();
-        KeepOnFightPlane(pushX);
+        ApplyPushBox();
+        KeepOnFightPlane(0f);
 
         if (CheckBlastZoneCrossed()) return;
     }
@@ -908,36 +916,75 @@ private IEnumerator HitFlashCoroutine()
         rb.linearVelocity = vel;
     }
 
-    // Smash push box: two fighters can't stand inside each other. Each pushes itself
-    // half of the overlap away, so walking into someone slowly pushes them.
-    // Rolling (dodge) and jumping over someone still pass.
-    private float CalculatePushBoxCorrection()
+    // Smash push box: two fighters can't stand inside each other.
+    // - Walking into someone who stands still shoves them slowly (pushWalkSpeed).
+    // - If both walk into each other, neither moves.
+    // - Any overlap is pushed apart through the velocity, so the physics step can't undo it.
+    // - Each fighter remembers which side of the other it is on, so it can never be
+    //   squeezed through to the other side.
+    // Rolling (dodge) and jumping over still pass.
+    private void ApplyPushBox()
     {
-        if (!blockOtherFighters || isDodging || pushBoxHalfWidth <= 0f) return 0f;
+        if (rb == null) return;
 
-        float correction = 0f;
+        Vector3 vel = rb.linearVelocity;
         Vector3 myPos = rb.position;
         GetBodyHeightRange(out float myBottom, out float myTop);
+        float dt = Mathf.Max(0.0001f, Time.fixedDeltaTime);
+        bool iCanBlock = blockOtherFighters && !isDodging && pushBoxHalfWidth > 0f;
 
         foreach (var other in activeCharacters)
         {
-            if (other == null || other == this || other.isDead || other.isDodging || !other.blockOtherFighters) continue;
+            if (other == null || other == this) continue;
 
             Vector3 otherPos = other.rb != null ? other.rb.position : other.transform.position;
-            float minDistance = pushBoxHalfWidth + other.pushBoxHalfWidth;
             float dx = myPos.x - otherPos.x;
-            if (Mathf.Abs(dx) >= minDistance) continue;
+            float minDistance = pushBoxHalfWidth + other.pushBoxHalfWidth;
 
             other.GetBodyHeightRange(out float otherBottom, out float otherTop);
-            float overlap = Mathf.Min(myTop, otherTop) - Mathf.Max(myBottom, otherBottom);
+            float heightOverlap = Mathf.Min(myTop, otherTop) - Mathf.Max(myBottom, otherBottom);
             float smallerHeight = Mathf.Max(0.01f, Mathf.Min(myTop - myBottom, otherTop - otherBottom));
-            if (overlap < smallerHeight * pushBoxHeightOverlap) continue;
+            bool sameHeight = heightOverlap >= smallerHeight * pushBoxHeightOverlap;
 
-            float side = Mathf.Abs(dx) > 0.001f ? Mathf.Sign(dx) : (GetInstanceID() < other.GetInstanceID() ? -1f : 1f);
-            correction += side * (minDistance - Mathf.Abs(dx)) * 0.5f;
+            bool blocking = iCanBlock && sameHeight && !other.isDead && !other.isDodging
+                && other.blockOtherFighters
+                && Mathf.Abs(dx) < minDistance + 0.05f;
+
+            if (!blocking || !pushBoxSides.TryGetValue(other, out float side))
+            {
+                // Not touching (or allowed to pass): just keep track of the side.
+                side = Mathf.Abs(dx) > 0.001f ? Mathf.Sign(dx) : (GetInstanceID() < other.GetInstanceID() ? -1f : 1f);
+                pushBoxSides[other] = side;
+                if (!blocking) continue;
+            }
+
+            // Speed toward the other fighter (positive = walking into them).
+            // A fighter flying from a hit keeps its launch; only walking is held back.
+            float towardSpeed = -side * vel.x;
+            if (towardSpeed > 0f && !isKnockbackControlLocked)
+            {
+                bool otherPushesBack = other.moveInput.x * side > 0.1f;
+                float allowed = otherPushesBack ? 0f : pushWalkSpeed;
+                if (towardSpeed > allowed)
+                {
+                    vel.x += side * (towardSpeed - allowed);
+                }
+            }
+
+            // Push out of any overlap, measured on the remembered side.
+            float gap = side * dx; // distance on the correct side; negative = crossed over
+            float overlap = minDistance - gap;
+            if (overlap > 0f)
+            {
+                // Each fighter moves itself half way; if the other can't move (frozen
+                // in hitlag), this one takes the whole correction.
+                float share = other.isInHitlag ? 1f : 0.5f;
+                float separation = Mathf.Min(overlap * share / dt, pushSeparationSpeed);
+                vel.x += side * separation;
+            }
         }
 
-        return correction;
+        rb.linearVelocity = vel;
     }
 
     private void GetBodyHeightRange(out float bottom, out float top)
