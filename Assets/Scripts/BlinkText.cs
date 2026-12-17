@@ -16,7 +16,7 @@ public class BlinkText : MonoBehaviour
     {
         if (text == null) return;
 
-        float alpha = Mathf.Abs(Mathf.Sin(Time.time * blinkSpeed));
+        float alpha = Mathf.Abs(Mathf.Sin(Time.unscaledTime * blinkSpeed));
         Color c = text.color;
         c.a = alpha;
         text.color = c;

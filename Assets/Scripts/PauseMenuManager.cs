@@ -1,9 +1,16 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TMPro;
 
+// Pause menu, keyboard and controller only.
+// - Escape (or a controller's Start) opens and closes it.
+// - The options look and sound like the main menu (MenuOptionStyle).
+// - One player drives it at a time (MenuPlayerLock): the first player to press
+//   one of their menu keys takes it; the other player can take over after the
+//   owner has been idle for lockInactivitySeconds, or once an option is chosen.
+// - In single player, Player 2's keys and controller do nothing here.
 public class PauseMenuManager : MonoBehaviour
 {
     public static bool IsPaused { get; private set; }
@@ -16,13 +23,40 @@ public class PauseMenuManager : MonoBehaviour
 
     [SerializeField] private GameObject pausePanel;
     [SerializeField] private GameObject hudObject;
+
+    // Options from top to bottom. Each button's On Click runs when its option is
+    // chosen. The buttons themselves are switched off so the mouse can't use them.
     [SerializeField] private Button[] buttons;
     [SerializeField] private TextMeshProUGUI[] buttonTexts;
 
     [SerializeField] private int mainMenuSceneIndex = 0;
 
+    [Header("Look (same as the main menu)")]
+    [SerializeField] private MenuOptionStyle optionStyle = new MenuOptionStyle();
+
+    [Header("Player control")]
+    [Tooltip("Seconds the player holding the menu can stay idle before the other player can take it.")]
+    [SerializeField] private float lockInactivitySeconds = 3f;
+    [Tooltip("Short wait after the menu opens before it reads keys, like the main menu.")]
+    [SerializeField] private float optionInputCooldown = 0.2f;
+
+    [Header("Hint")]
+    [Tooltip("The HUD text that says Press \"esc\" to pause. A copy is shown while paused.")]
+    [SerializeField] private TextMeshProUGUI pauseHintSource;
+    [SerializeField] private string pausedHintMessage = "Press \"esc\" to return";
+
     private int currentIndex;
-    private float blinkSpeed = 5f;
+    private float inputUnlockTime;
+    private MenuPlayerLock playerLock;
+    private TextMeshProUGUI pausedHint;
+
+    private void Awake()
+    {
+        playerLock = new MenuPlayerLock(lockInactivitySeconds);
+        optionStyle.Setup(buttonTexts);
+        DisableMouseOnMenu();
+        CreatePausedHint();
+    }
 
     private void Start()
     {
@@ -43,80 +77,150 @@ public class PauseMenuManager : MonoBehaviour
         if (SceneManager.GetActiveScene().name != "FightScene")
             return;
 
-        Keyboard keyboard = Keyboard.current;
-
-        // Escape or any controller's Start (Options/Menu) button opens and closes the menu.
-        bool togglePressed = (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) || AnyGamepadPressed(g => g.startButton);
-        if (togglePressed)
-        {
-            if (IsPaused) ResumeGame();
-            else PauseGame();
-            return;
-        }
-
         if (!IsPaused)
-            return;
-
-        bool upPressed = (keyboard != null && keyboard.wKey.wasPressedThisFrame)
-            || AnyGamepadPressed(g => g.dpad.up)
-            || AnyGamepadPressed(g => g.leftStick.up);
-
-        bool downPressed = (keyboard != null && keyboard.sKey.wasPressedThisFrame)
-            || AnyGamepadPressed(g => g.dpad.down)
-            || AnyGamepadPressed(g => g.leftStick.down);
-
-        bool confirmPressed = (keyboard != null && keyboard.enterKey.wasPressedThisFrame)
-            || AnyGamepadPressed(g => g.buttonSouth);
-
-        // The controller's right button closes the menu, like Escape.
-        bool backPressed = AnyGamepadPressed(g => g.buttonEast);
-
-        if (upPressed && buttons.Length > 0)
         {
-            currentIndex--;
-            if (currentIndex < 0) currentIndex = buttons.Length - 1;
-
-            MusicManager.Instance?.PlayMenuMove();
-            UpdateSelection();
-        }
-
-        if (downPressed && buttons.Length > 0)
-        {
-            currentIndex++;
-            if (currentIndex >= buttons.Length) currentIndex = 0;
-
-            MusicManager.Instance?.PlayMenuMove();
-            UpdateSelection();
-        }
-
-        if (confirmPressed && buttons.Length > 0)
-        {
-            MusicManager.Instance?.PlayMenuSelect();
-            buttons[currentIndex].onClick.Invoke();
+            HandleOpenInput();
             return;
         }
 
-        if (backPressed)
-        {
-            ResumeGame();
-            return;
-        }
-
-        HandleBlink();
+        playerLock.InactivitySeconds = lockInactivitySeconds;
+        optionStyle.Tick();
+        HandleMenuInput();
     }
 
-    private static bool AnyGamepadPressed(System.Func<Gamepad, UnityEngine.InputSystem.Controls.ButtonControl> getButton)
+    private void HandleOpenInput()
     {
-        foreach (Gamepad gamepad in Gamepad.all)
+        if (MenuInput.EscapePressed())
         {
-            if (gamepad == null) continue;
-
-            var button = getButton(gamepad);
-            if (button != null && button.wasPressedThisFrame)
-                return true;
+            PauseGame();
+            return;
         }
 
+        if (MenuInput.StartPressed(Player.PlayerSlot.Player1))
+        {
+            OpenFor(Player.PlayerSlot.Player1);
+            return;
+        }
+
+        if (MenuPlayerLock.IsPlayerAllowed(Player.PlayerSlot.Player2) && MenuInput.StartPressed(Player.PlayerSlot.Player2))
+            OpenFor(Player.PlayerSlot.Player2);
+    }
+
+    // A player who opens the menu with their own controller holds it first.
+    private void OpenFor(Player.PlayerSlot slot)
+    {
+        PauseGame();
+        playerLock.TryUse(slot);
+    }
+
+    private void HandleMenuInput()
+    {
+        // Escape is on the shared keyboard: it closes the menu for the keyboard
+        // player who holds it, or for anyone when nobody holds it.
+        if (MenuInput.EscapePressed())
+        {
+            Player.PlayerSlot? keyboardSlot = MenuInput.SharedKeyboardSlot(playerLock);
+            if (keyboardSlot.HasValue || !playerLock.HasOwner)
+            {
+                CloseWithBackSound();
+                return;
+            }
+
+            MusicManager.Instance?.PlayMenuError();
+        }
+
+        if (Time.unscaledTime < inputUnlockTime)
+            return;
+
+        if (HandlePlayer(Player.PlayerSlot.Player1))
+            return;
+
+        if (HandlePlayer(Player.PlayerSlot.Player2))
+            return;
+
+        // Enter is on the shared keyboard too, like Escape.
+        if (MenuInput.EnterPressed())
+        {
+            Player.PlayerSlot? keyboardSlot = MenuInput.SharedKeyboardSlot(playerLock);
+            if (keyboardSlot.HasValue && playerLock.TryUse(keyboardSlot.Value))
+                ConfirmSelection();
+            else
+                MusicManager.Instance?.PlayMenuError();
+        }
+    }
+
+    // Returns true when the menu closed or an option was chosen.
+    private bool HandlePlayer(Player.PlayerSlot slot)
+    {
+        if (!MenuPlayerLock.IsPlayerAllowed(slot))
+            return false;
+
+        bool start = MenuInput.StartPressed(slot);
+        bool back = MenuInput.GamepadBackPressed(slot);
+        bool confirm = MenuInput.GamepadConfirmPressed(slot);
+        bool up = MenuInput.UpPressed(slot);
+        bool down = MenuInput.DownPressed(slot);
+
+        if (!start && !back && !confirm && !up && !down)
+            return false;
+
+        if (!playerLock.TryUse(slot))
+        {
+            // The other player holds the menu for now.
+            MusicManager.Instance?.PlayMenuError();
+            return false;
+        }
+
+        if (start || back)
+        {
+            CloseWithBackSound();
+            return true;
+        }
+
+        if (confirm)
+        {
+            ConfirmSelection();
+            return true;
+        }
+
+        if (up)
+            MoveSelection(-1);
+        else if (down)
+            MoveSelection(1);
+
         return false;
+    }
+
+    private void MoveSelection(int direction)
+    {
+        if (buttonTexts == null || buttonTexts.Length == 0)
+            return;
+
+        currentIndex += direction;
+
+        if (currentIndex < 0)
+            currentIndex = buttonTexts.Length - 1;
+        else if (currentIndex >= buttonTexts.Length)
+            currentIndex = 0;
+
+        MusicManager.Instance?.PlayMenuMove();
+        optionStyle.Select(currentIndex);
+    }
+
+    private void ConfirmSelection()
+    {
+        if (buttons == null || currentIndex < 0 || currentIndex >= buttons.Length || buttons[currentIndex] == null)
+            return;
+
+        MusicManager.Instance?.PlayMenuSelect();
+        playerLock.Release();
+        buttons[currentIndex].onClick.Invoke();
+    }
+
+    private void CloseWithBackSound()
+    {
+        MusicManager.Instance?.PlayMenuBack();
+        ResumeGame();
     }
 
     public void PauseGame()
@@ -135,38 +239,17 @@ public class PauseMenuManager : MonoBehaviour
 
         MusicManager.Instance?.PlayMenuSelect();
 
-        currentIndex = 1;
-        UpdateSelection();
-    }
+        playerLock?.Release();
+        inputUnlockTime = Time.unscaledTime + optionInputCooldown;
 
-    private void UpdateSelection()
-    {
-        for (int i = 0; i < buttons.Length; i++)
-        {
-            if (i == currentIndex)
-                buttons[i].Select();
+        // The top option (Return) is highlighted first.
+        currentIndex = 0;
+        optionStyle.Select(currentIndex);
 
-            if (buttonTexts[i] != null)
-                buttonTexts[i].alpha = 1f;
-        }
-    }
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
 
-    private void HandleBlink()
-    {
-        for (int i = 0; i < buttonTexts.Length; i++)
-        {
-            if (buttonTexts[i] == null) continue;
-
-            if (i == currentIndex)
-            {
-                float alpha = (Mathf.Sin(Time.unscaledTime * blinkSpeed) + 1f) / 2f;
-                buttonTexts[i].alpha = alpha;
-            }
-            else
-            {
-                buttonTexts[i].alpha = 1f;
-            }
-        }
+        MouseBlocker.Apply();
     }
 
     public void ResumeGame()
@@ -182,6 +265,9 @@ public class PauseMenuManager : MonoBehaviour
 
         Time.timeScale = 1f;
         IsPaused = false;
+
+        playerLock?.Release();
+        optionStyle.Restore();
     }
 
     public static void SetPauseDisabled(bool disabled)
@@ -210,6 +296,55 @@ public class PauseMenuManager : MonoBehaviour
     {
         ResumeGame();
         SceneManager.LoadScene(mainMenuSceneIndex);
+    }
+
+    // The options are plain text: no clicks, no hover tint, and nothing in the
+    // menu catches the mouse. Each button's On Click still runs when its option
+    // is chosen with the keyboard or a controller.
+    private void DisableMouseOnMenu()
+    {
+        if (pausePanel == null)
+            return;
+
+        foreach (Selectable selectable in pausePanel.GetComponentsInChildren<Selectable>(true))
+            selectable.enabled = false;
+
+        foreach (Graphic graphic in pausePanel.GetComponentsInChildren<Graphic>(true))
+            graphic.raycastTarget = false;
+    }
+
+    // While paused the HUD is hidden, so a copy of its hint is shown on the
+    // pause screen, in the same place and style, with the new message.
+    private void CreatePausedHint()
+    {
+        if (pausePanel == null)
+            return;
+
+        if (pauseHintSource == null && hudObject != null)
+        {
+            foreach (TextMeshProUGUI text in hudObject.GetComponentsInChildren<TextMeshProUGUI>(true))
+            {
+                if (text.text != null && text.text.ToLowerInvariant().Contains("to pause"))
+                {
+                    pauseHintSource = text;
+                    break;
+                }
+            }
+        }
+
+        if (pauseHintSource == null)
+            return;
+
+        GameObject copy = Instantiate(pauseHintSource.gameObject, pausePanel.transform, false);
+        copy.name = "Esc to return";
+        copy.transform.SetAsLastSibling();
+
+        pausedHint = copy.GetComponent<TextMeshProUGUI>();
+        if (pausedHint != null)
+        {
+            pausedHint.text = pausedHintMessage;
+            pausedHint.raycastTarget = false;
+        }
     }
 
     private void OnDisable()
