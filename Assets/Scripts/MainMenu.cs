@@ -399,7 +399,7 @@ public class MainMenu : MonoBehaviour
 
     private void ApplyInputRouting()
     {
-        PlayerInputDeviceRouter.AssignDevices(introNextAction, Player.PlayerSlot.Player1);
+        PlayerInputDeviceRouter.AssignSharedKeyDevices(introNextAction, Player.PlayerSlot.Player1);
         PlayerInputDeviceRouter.AssignDevices(player1Input.up, Player.PlayerSlot.Player1);
         PlayerInputDeviceRouter.AssignDevices(player1Input.down, Player.PlayerSlot.Player1);
         PlayerInputDeviceRouter.AssignDevices(player1Input.left, Player.PlayerSlot.Player1);

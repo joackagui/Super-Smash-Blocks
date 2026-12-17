@@ -192,6 +192,13 @@ public class Player : MonoBehaviour
         return characterCollider.bounds.extents.y + 0.1f;
     }
 
+    // Called the moment the fighter is knocked out, before its death animation.
+    public void OnCharacterKnockedOut()
+    {
+        if (lives <= 1 && GameManager.Instance != null)
+            GameManager.Instance.OnFinalStockKO(this);
+    }
+
     public void HandleCharacterDeath(System.Action onRespawnReady = null)
     {
         lives--;
@@ -203,13 +210,29 @@ public class Player : MonoBehaviour
 
         if (lives <= 0)
         {
+            // The match decides: this player lost, or both fell at the same
+            // moment and it's sudden death.
             if (GameManager.Instance != null)
-                GameManager.Instance.Victory(this);
+                GameManager.Instance.OnLastLifeLost(this, onRespawnReady);
 
             return;
         }
 
         onRespawnReady?.Invoke();
+    }
+
+    // Sudden death: one life, coming back at high damage.
+    public void RestoreForSuddenDeath(float damage)
+    {
+        lives = 1;
+
+        if (uiManager != null)
+        {
+            uiManager.SetHearts(playerSlot, lives);
+        }
+
+        if (character != null)
+            character.SetRespawnDamage(damage);
     }
 
     private void Awake()
@@ -449,8 +472,30 @@ public class Player : MonoBehaviour
     }
 }
 
+// Which devices each player uses:
+// - A player with a controller of their own uses only that controller.
+// - A player without one uses the keyboard (Player 2 also the mouse buttons).
+// - No controllers: both on the keyboard. One controller: it goes to Player 1,
+//   Player 2 stays on the keyboard and mouse. Two: Player 1 gets the first one
+//   plugged in, Player 2 the second.
+// A controller stays with its player while it is plugged in, so unplugging
+// Player 1's controller sends Player 1 back to the keyboard without handing
+// Player 2's controller over. A controller plugged in later goes to the first
+// player without one.
 public static class PlayerInputDeviceRouter
 {
+    private static Gamepad player1Gamepad;
+    private static Gamepad player2Gamepad;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetAssignments()
+    {
+        player1Gamepad = null;
+        player2Gamepad = null;
+    }
+
+    // includeKeyboardAndMouseForPlayerOne is kept so older calls still compile.
+    // A player with a controller never gets the keyboard now.
     public static void AssignDevices(InputActionMap actionMap, Player.PlayerSlot playerSlot, bool includeKeyboardAndMouseForPlayerOne = true)
     {
         if (actionMap == null)
@@ -458,7 +503,7 @@ public static class PlayerInputDeviceRouter
             return;
         }
 
-        actionMap.devices = GetDevicesForPlayer(playerSlot, includeKeyboardAndMouseForPlayerOne);
+        actionMap.devices = GetDevicesForPlayer(playerSlot);
     }
 
     public static void AssignDevices(InputAction action, Player.PlayerSlot playerSlot, bool includeKeyboardAndMouseForPlayerOne = true)
@@ -468,7 +513,7 @@ public static class PlayerInputDeviceRouter
             return;
         }
 
-        AssignDevices(action.actionMap, playerSlot, includeKeyboardAndMouseForPlayerOne);
+        AssignDevices(action.actionMap, playerSlot);
     }
 
     public static void AssignDevices(InputActionReference actionReference, Player.PlayerSlot playerSlot, bool includeKeyboardAndMouseForPlayerOne = true)
@@ -478,68 +523,108 @@ public static class PlayerInputDeviceRouter
             return;
         }
 
-        AssignDevices(actionReference.action, playerSlot, includeKeyboardAndMouseForPlayerOne);
+        AssignDevices(actionReference.action, playerSlot);
+    }
+
+    // For the shared menu keys (Enter, Escape): the player's devices plus the
+    // keyboard, so Enter and Escape work in menus whoever has a controller.
+    public static void AssignSharedKeyDevices(InputActionReference actionReference, Player.PlayerSlot playerSlot)
+    {
+        if (actionReference == null || actionReference.action == null || actionReference.action.actionMap == null)
+        {
+            return;
+        }
+
+        List<InputDevice> devices = new List<InputDevice>(GetDevicesForPlayer(playerSlot));
+        if (Keyboard.current != null && !devices.Contains(Keyboard.current))
+        {
+            devices.Add(Keyboard.current);
+        }
+
+        actionReference.action.actionMap.devices = devices.ToArray();
+    }
+
+    public static Gamepad GetGamepadForPlayer(Player.PlayerSlot playerSlot)
+    {
+        RefreshAssignments();
+        return playerSlot == Player.PlayerSlot.Player1 ? player1Gamepad : player2Gamepad;
     }
 
     public static InputDevice[] GetDevicesForPlayer(Player.PlayerSlot playerSlot, bool includeKeyboardAndMouseForPlayerOne = true)
     {
+        Gamepad gamepad = GetGamepadForPlayer(playerSlot);
+        if (gamepad != null)
+        {
+            return new InputDevice[] { gamepad };
+        }
+
         List<InputDevice> devices = new List<InputDevice>();
-        int gamepadCount = Gamepad.all.Count;
 
-        if (gamepadCount >= 2)
+        if (Keyboard.current != null)
         {
-            int gamepadIndex = playerSlot == Player.PlayerSlot.Player1 ? 0 : 1;
-            Gamepad assignedGamepad = Gamepad.all[gamepadIndex];
-            if (assignedGamepad != null)
-            {
-                devices.Add(assignedGamepad);
-            }
+            devices.Add(Keyboard.current);
         }
-        else if (gamepadCount == 1)
+
+        if (Mouse.current != null)
         {
-            if (playerSlot == Player.PlayerSlot.Player1)
-            {
-                devices.Add(Gamepad.all[0]);
-                
-                if (includeKeyboardAndMouseForPlayerOne)
-                {
-                    if (Keyboard.current != null)
-                    {
-                        devices.Add(Keyboard.current);
-                    }
-
-                    if (Mouse.current != null)
-                    {
-                        devices.Add(Mouse.current);
-                    }
-                }
-            }
-            else
-            {
-                if (Keyboard.current != null)
-                {
-                    devices.Add(Keyboard.current);
-                }
-
-                if (Mouse.current != null)
-                {
-                    devices.Add(Mouse.current);
-                }
-            }
-        }
-        else
-        {
-            if (Keyboard.current != null)
-            {
-                devices.Add(Keyboard.current);
-            }
-
-            if (Mouse.current != null)
-            {
-                devices.Add(Mouse.current);
-            }
+            devices.Add(Mouse.current);
         }
 
         return devices.ToArray();
+    }
+
+    private static void RefreshAssignments()
+    {
+        // Drop a controller that was unplugged: its player goes back to the keyboard.
+        if (player1Gamepad != null && !IsConnected(player1Gamepad))
+        {
+            player1Gamepad = null;
+        }
+
+        if (player2Gamepad != null && !IsConnected(player2Gamepad))
+        {
+            player2Gamepad = null;
+        }
+
+        // Give controllers nobody has to the first player without one, in the
+        // order they were plugged in.
+        foreach (Gamepad gamepad in Gamepad.all)
+        {
+            if (gamepad == null || gamepad == player1Gamepad || gamepad == player2Gamepad)
+            {
+                continue;
+            }
+
+            if (player1Gamepad == null)
+            {
+                player1Gamepad = gamepad;
+            }
+            else if (player2Gamepad == null)
+            {
+                player2Gamepad = gamepad;
+            }
+            else
+            {
+                break;
+            }
+        }
+    }
+
+    private static bool IsConnected(Gamepad gamepad)
+    {
+        if (!gamepad.added || !gamepad.enabled)
+        {
+            return false;
+        }
+
+        foreach (Gamepad connected in Gamepad.all)
+        {
+            if (connected == gamepad)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

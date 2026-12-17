@@ -219,6 +219,12 @@ public class Character : MonoBehaviour
     private Coroutine dodgeRoutine;
     private Coroutine passThroughRoutine;
     private Coroutine respawnBlinkRoutine;
+
+    // Set once the match is decided and this fighter won: it can't be hit or
+    // die any more, and waits for the victory pose.
+    private bool matchEndLocked = false;
+    // Damage (%) the fighter comes back with on its next respawn (sudden death).
+    private float pendingRespawnDamage = 0f;
     private Renderer[] blinkRenderers;
 
     private struct ColliderPair
@@ -523,7 +529,7 @@ public class Character : MonoBehaviour
     /// </summary>
     public bool TakeHit(HitData hit)
     {
-        if (isInvulnerable || isDead) return false;
+        if (isInvulnerable || isDead || matchEndLocked) return false;
 
         // The same attacker can't land several hits in the same instant (stops
         // double hits from hand + foot hitboxes of one attack).
@@ -1308,8 +1314,13 @@ private IEnumerator HitFlashCoroutine()
 
     public void Die()
     {
-        if (isDead) return;
+        if (isDead || matchEndLocked) return;
         isDead = true;
+
+        // Tell the match right away (not after the death animation), so it can
+        // tell a knockout on the last life from two at the same moment.
+        if (owner != null) owner.OnCharacterKnockedOut();
+
         CancelRangedRelease();
         CancelTimedInvulnerability();
         StopRespawnBlink();
@@ -1377,7 +1388,8 @@ private IEnumerator HitFlashCoroutine()
         isLanding = false;
         queuedAttack = QueuedAttackType.None;
         isInvulnerable = true;
-        damageReceived = 0;
+        damageReceived = pendingRespawnDamage;
+        pendingRespawnDamage = 0f;
         DeactivateAllHitboxes();
         moveInput = Vector2.zero;
         isKnockbackTrajectoryActive = false;
@@ -1846,6 +1858,72 @@ private IEnumerator HitFlashCoroutine()
         else
         {
             transform.rotation = desiredRotation;
+        }
+    }
+
+    // Sudden death: the next respawn starts at this damage instead of 0%.
+    public void SetRespawnDamage(float damage)
+    {
+        pendingRespawnDamage = Mathf.Max(0f, damage);
+    }
+
+    // The other fighter lost their last life: this one won. It stops where it
+    // is, can't be hit or fall out any more, and if it was in the middle of
+    // dying (or waiting to respawn) it comes back so the victory pose can play.
+    public void LockForMatchEnd()
+    {
+        if (matchEndLocked) return;
+        matchEndLocked = true;
+
+        bool wasDead = isDead;
+
+        StopRespawnBlink();
+        CancelRangedRelease();
+        StopAllCoroutines();
+        hitFlashRoutine = null;
+        timedInvulnerabilityRoutine = null;
+        hurtRecoveryRoutine = null;
+        dodgeRoutine = null;
+        passThroughRoutine = null;
+        respawnBlinkRoutine = null;
+
+        if (meshRenderers != null && originalColors != null)
+        {
+            for (int i = 0; i < meshRenderers.Length && i < originalColors.Length; i++)
+            {
+                if (meshRenderers[i] != null) meshRenderers[i].material.color = originalColors[i];
+            }
+        }
+
+        isDead = false;
+        isAttacking = false;
+        isDodging = false;
+        isHurt = false;
+        isLanding = false;
+        isInvulnerable = true;
+        isKnockbackTrajectoryActive = false;
+        isKnockbackControlLocked = false;
+        queuedAttack = QueuedAttackType.None;
+        moveInput = Vector2.zero;
+        ClearHitAndLaunchState();
+        RestoreAnimatorSpeed();
+        DeactivateAllHitboxes();
+
+        foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = true;
+
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.useGravity = false;
+            rb.constraints = RigidbodyConstraints.FreezeAll;
+        }
+
+        if (wasDead && animator != null)
+        {
+            // Leave the death animation and stand normally until the victory pose.
+            animator.Rebind();
+            animator.Update(0f);
         }
     }
 

@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 using System.Collections;
+using System.Collections.Generic;
+using TMPro;
 
 public enum GameMode
 {
@@ -40,6 +42,20 @@ public class GameManager : MonoBehaviour
     private bool firstTimeFightSceneLoaded = true;
     private Coroutine fightIntroRoutine;
     private Coroutine victoryRoutine;
+
+    [Header("End of match")]
+    [Tooltip("Two last-life knockouts this close together (seconds) count as the same moment and start sudden death.")]
+    [SerializeField] private float sameTimeKnockoutWindow = 0.2f;
+    [Tooltip("Damage (%) both fighters come back with in sudden death, like Smash.")]
+    [SerializeField] private float suddenDeathDamage = 300f;
+    [Tooltip("Seconds the SUDDEN DEATH text stays on screen.")]
+    [SerializeField] private float suddenDeathBannerDuration = 2f;
+
+    private Player firstFinalKnockoutPlayer;
+    private float firstFinalKnockoutTime;
+    private Coroutine finalKnockoutRoutine;
+    private bool winnerLocked;
+    private readonly HashSet<Player> suddenDeathPlayers = new HashSet<Player>();
     private CameraController fightCameraController;
 
     private const float FightIntroDuration = 4f;
@@ -257,6 +273,7 @@ public class GameManager : MonoBehaviour
         }
 
         isVictoryLoading = false;
+        ResetEndOfMatchState();
         fightCameraController = FindAnyObjectByType<CameraController>();
         
         if (winnerSpawnPoint == null)
@@ -643,6 +660,122 @@ public class GameManager : MonoBehaviour
         }
 
         return "None";
+    }
+
+    private void ResetEndOfMatchState()
+    {
+        if (finalKnockoutRoutine != null)
+        {
+            StopCoroutine(finalKnockoutRoutine);
+            finalKnockoutRoutine = null;
+        }
+
+        firstFinalKnockoutPlayer = null;
+        firstFinalKnockoutTime = 0f;
+        winnerLocked = false;
+        suddenDeathPlayers.Clear();
+    }
+
+    // A fighter was knocked out on its last life (called at the moment it dies,
+    // before the death animation). If the other one also falls on its last life
+    // within sameTimeKnockoutWindow, it's sudden death. Otherwise the other one
+    // wins and is locked in place right away, so it can't fall or respawn
+    // before the victory pose.
+    public void OnFinalStockKO(Player player)
+    {
+        if (player == null || winnerLocked || isVictoryLoading) return;
+
+        if (firstFinalKnockoutPlayer == null)
+        {
+            firstFinalKnockoutPlayer = player;
+            firstFinalKnockoutTime = Time.time;
+            finalKnockoutRoutine = StartCoroutine(ResolveFinalKnockoutAfterWindow(player));
+            return;
+        }
+
+        if (player == firstFinalKnockoutPlayer) return;
+
+        if (Time.time - firstFinalKnockoutTime <= sameTimeKnockoutWindow)
+        {
+            if (finalKnockoutRoutine != null)
+            {
+                StopCoroutine(finalKnockoutRoutine);
+                finalKnockoutRoutine = null;
+            }
+
+            suddenDeathPlayers.Add(firstFinalKnockoutPlayer);
+            suddenDeathPlayers.Add(player);
+            firstFinalKnockoutPlayer = null;
+            ShowSuddenDeathBanner();
+        }
+    }
+
+    private IEnumerator ResolveFinalKnockoutAfterWindow(Player knockedOut)
+    {
+        yield return new WaitForSeconds(sameTimeKnockoutWindow);
+
+        firstFinalKnockoutPlayer = null;
+        finalKnockoutRoutine = null;
+        winnerLocked = true;
+
+        PauseMenuManager.SetPauseDisabled(true);
+        SetFightInputState(false);
+
+        Player winner = GetWinnerPlayer(knockedOut);
+        if (winner != null && winner.character != null)
+        {
+            DisableEnemyMovement(winner.character);
+            winner.character.LockForMatchEnd();
+        }
+    }
+
+    // The player's last life is gone (after its death animation). Waits until
+    // the same-moment window has closed, then either starts sudden death or
+    // ends the match.
+    public void OnLastLifeLost(Player player, System.Action onRespawnReady)
+    {
+        StartCoroutine(LastLifeLostRoutine(player, onRespawnReady));
+    }
+
+    private IEnumerator LastLifeLostRoutine(Player player, System.Action onRespawnReady)
+    {
+        while (finalKnockoutRoutine != null)
+            yield return null;
+
+        if (suddenDeathPlayers.Remove(player))
+        {
+            player.RestoreForSuddenDeath(suddenDeathDamage);
+            onRespawnReady?.Invoke();
+            yield break;
+        }
+
+        Victory(player);
+    }
+
+    private void ShowSuddenDeathBanner()
+    {
+        GameObject canvasObject = new GameObject("SuddenDeathBanner");
+        Canvas canvas = canvasObject.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 500;
+
+        GameObject textObject = new GameObject("Text");
+        textObject.transform.SetParent(canvasObject.transform, false);
+        TextMeshProUGUI text = textObject.AddComponent<TextMeshProUGUI>();
+        text.text = "SUDDEN DEATH!";
+        text.fontSize = 96;
+        text.fontStyle = FontStyles.Bold;
+        text.alignment = TextAlignmentOptions.Center;
+        text.color = new Color(1f, 0.25f, 0.2f, 1f);
+
+        RectTransform rect = text.rectTransform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+
+        MusicManager.Instance?.PlayMenuSelect();
+        Destroy(canvasObject, suddenDeathBannerDuration);
     }
 
     public void Victory(Player defeatedPlayer)

@@ -12,8 +12,9 @@ using UnityEngine.InputSystem.Controls;
 // - Choose / go back: Player 1 with C / V, Player 2 with the left / right mouse
 //   button (the same buttons they attack with), each only while that player
 //   plays on the keyboard and mouse.
-// Enter and Escape are on the shared keyboard, so they belong to whichever
-// keyboard player holds the menu (see SharedKeyboardSlot).
+// A player with their own controller uses only that controller, so their
+// keyboard keys don't count. Enter and Escape always work in menus: they act
+// for whoever holds the menu (see SharedKeyboardSlot).
 // The mouse is never a pointer: only its two buttons count, as Player 2's keys.
 public static class MenuInput
 {
@@ -157,16 +158,14 @@ public static class MenuInput
         return keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
     }
 
-    // Who a shared keyboard key (Enter, Escape) counts for: the menu's owner
-    // if they play on the keyboard, otherwise the first allowed keyboard
-    // player when nobody holds the menu. Null when the key shouldn't count.
+    // Who a shared keyboard key (Enter, Escape) counts for. Enter and Escape
+    // always work: they act for the menu's owner, or, when nobody holds the
+    // menu, for the keyboard player (Player 1 first), or Player 1 when both
+    // play on controllers.
     public static Player.PlayerSlot? SharedKeyboardSlot(MenuPlayerLock playerLock)
     {
         if (playerLock != null && playerLock.HasOwner)
-        {
-            Player.PlayerSlot owner = playerLock.Owner.Value;
-            return UsesKeyboard(owner) ? owner : (Player.PlayerSlot?)null;
-        }
+            return playerLock.Owner.Value;
 
         if (UsesKeyboard(Player.PlayerSlot.Player1))
             return Player.PlayerSlot.Player1;
@@ -174,7 +173,7 @@ public static class MenuInput
         if (MenuPlayerLock.IsPlayerAllowed(Player.PlayerSlot.Player2) && UsesKeyboard(Player.PlayerSlot.Player2))
             return Player.PlayerSlot.Player2;
 
-        return null;
+        return Player.PlayerSlot.Player1;
     }
 
     private static readonly List<Gamepad> gamepadBuffer = new List<Gamepad>();

@@ -202,21 +202,21 @@ public class WinnerScreenUI : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         Gamepad gamepad = GetGamepad(player);
 
-        bool up, down, confirm, back;
+        bool up = false, down = false, confirm = false, back = false;
 
-        if (player == Player1)
+        // A player with their own controller uses only that controller, so
+        // their keyboard keys and mouse buttons don't count.
+        if (gamepad == null && player == Player1)
         {
             up = KeyPressed(keyboard, player1UpKey);
             down = KeyPressed(keyboard, player1DownKey);
             confirm = KeyPressed(keyboard, player1ConfirmKey);
             back = KeyPressed(keyboard, player1BackKey);
         }
-        else
+        else if (gamepad == null)
         {
             up = KeyPressed(keyboard, player2UpKey);
             down = KeyPressed(keyboard, player2DownKey);
-            confirm = false;
-            back = false;
 
             Mouse mouse = Mouse.current;
             if (player2UsesMouseButtons && mouse != null)
@@ -278,13 +278,12 @@ public class WinnerScreenUI : MonoBehaviour
         }
     }
 
-    // Player 1 uses the first controller and Player 2 the second, as in the
-    // fight. With one controller it belongs to Player 1 and Player 2 uses the
-    // keyboard.
+    // The same controller each player uses in the fight
+    // (PlayerInputDeviceRouter): one controller belongs to Player 1, a second
+    // to Player 2, and a player without one uses the keyboard.
     private static Gamepad GetGamepad(int player)
     {
-        var pads = Gamepad.all;
-        return player < pads.Count ? pads[player] : null;
+        return PlayerInputDeviceRouter.GetGamepadForPlayer(player == Player1 ? Player.PlayerSlot.Player1 : Player.PlayerSlot.Player2);
     }
 
     private static bool KeyPressed(Keyboard keyboard, Key key)

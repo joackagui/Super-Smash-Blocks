@@ -99,7 +99,7 @@ public class StageSelection : MonoBehaviour
         PlayerInputDeviceRouter.AssignDevices(player1Input.left, Player.PlayerSlot.Player1);
         PlayerInputDeviceRouter.AssignDevices(player1Input.right, Player.PlayerSlot.Player1);
         PlayerInputDeviceRouter.AssignDevices(player1Input.select, Player.PlayerSlot.Player1);
-        PlayerInputDeviceRouter.AssignDevices(backAction, Player.PlayerSlot.Player1);
+        PlayerInputDeviceRouter.AssignSharedKeyDevices(backAction, Player.PlayerSlot.Player1);
     }
 
     private void OnDeviceChange(InputDevice device, InputDeviceChange change)
