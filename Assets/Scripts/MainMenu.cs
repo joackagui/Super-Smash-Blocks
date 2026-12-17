@@ -59,6 +59,18 @@ public class MainMenu : MonoBehaviour
     private Color[] _optionBaseColors;
     private Coroutine _blinkCoroutine;
     private float _optionInputUnlockTime;
+    private Coroutine _introRoutine;
+
+    // The long intro plays once per launch. Coming back to the main menu later
+    // (or pressing the confirm button during the intro) goes straight to the logo.
+    private static bool _introSeen;
+
+    // Play mode without a domain reload keeps statics, so start each play fresh.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetIntroSeen()
+    {
+        _introSeen = false;
+    }
 
     private void Awake()
     {
@@ -114,7 +126,37 @@ public class MainMenu : MonoBehaviour
             promptText.gameObject.SetActive(false);
 
         HideOptions();
-        StartCoroutine(IntroSequence());
+
+        if (_introSeen)
+            FinishIntro();
+        else
+            _introRoutine = StartCoroutine(IntroSequence());
+    }
+
+    // Shows the end of the intro right away: background, logo and prompt.
+    private void FinishIntro()
+    {
+        if (_introRoutine != null)
+        {
+            StopCoroutine(_introRoutine);
+            _introRoutine = null;
+        }
+
+        if (diffuseImage != null)
+            SetAlpha(diffuseImage, 1f);
+
+        if (logoImage != null)
+            SetAlpha(logoImage, 1f);
+
+        if (promptText != null)
+        {
+            promptText.gameObject.SetActive(true);
+            SetAlphaTMP(promptText, 1f);
+        }
+
+        _state = MenuState.Intro;
+        _introSeen = true;
+        _canInteract = true;
     }
 
     private IEnumerator IntroSequence()
@@ -140,6 +182,8 @@ public class MainMenu : MonoBehaviour
             SetAlphaTMP(promptText, 1f);
         }
 
+        _introSeen = true;
+        _introRoutine = null;
         _canInteract = true;
     }
 
@@ -404,8 +448,16 @@ public class MainMenu : MonoBehaviour
 
     private void OnIntroNextPerformed(InputAction.CallbackContext context)
     {
-        if (!_canInteract || _isTransitioning)
+        if (_isTransitioning)
             return;
+
+        // Pressed while the intro is still playing: skip to its end.
+        if (!_canInteract)
+        {
+            if (_state == MenuState.Intro && _introRoutine != null)
+                FinishIntro();
+            return;
+        }
 
         if (_state == MenuState.Intro)
         {
