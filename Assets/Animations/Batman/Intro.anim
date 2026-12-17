@@ -74,7 +74,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body
+    path: Rig/Body
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -144,7 +144,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/LeftShoulder
+    path: Rig/Body/LeftShoulder
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -214,7 +214,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/RightShoulder
+    path: Rig/Body/RightShoulder
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -284,7 +284,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/Head
+    path: Rig/Body/Head
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -354,7 +354,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/Cape
+    path: Rig/Body/Cape
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -379,7 +379,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -404,7 +404,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -474,7 +474,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/RightHip
+    path: Rig/Body/RightHip
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -544,7 +544,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/LeftHip
+    path: Rig/Body/LeftHip
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -569,7 +569,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bat
+    path: Rig/Bat
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -639,7 +639,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/Waist
+    path: Rig/Body/Waist
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -709,7 +709,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/Belt
+    path: Rig/Body/Belt
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -779,7 +779,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/Torso
+    path: Rig/Body/Torso
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -804,7 +804,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (1)
+    path: Rig/Bats/MiniBat (1)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -829,7 +829,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (2)
+    path: Rig/Bats/MiniBat (2)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -854,7 +854,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (3)
+    path: Rig/Bats/MiniBat (3)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -879,7 +879,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (5)
+    path: Rig/Bats/MiniBat (5)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -904,7 +904,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (6)
+    path: Rig/Bats/MiniBat (6)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -929,7 +929,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (7)
+    path: Rig/Bats/MiniBat (7)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -954,7 +954,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (8)
+    path: Rig/Bats/MiniBat (8)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -979,7 +979,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (9)
+    path: Rig/Bats/MiniBat (9)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1004,7 +1004,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (10)
+    path: Rig/Bats/MiniBat (10)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1029,7 +1029,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (11)
+    path: Rig/Bats/MiniBat (11)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1054,7 +1054,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (12)
+    path: Rig/Bats/MiniBat (12)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1079,7 +1079,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (13)
+    path: Rig/Bats/MiniBat (13)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1104,7 +1104,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (14)
+    path: Rig/Bats/MiniBat (14)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1129,7 +1129,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (15)
+    path: Rig/Bats/MiniBat (15)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1154,7 +1154,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (16)
+    path: Rig/Bats/MiniBat (16)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1179,7 +1179,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (17)
+    path: Rig/Bats/MiniBat (17)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1204,7 +1204,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (18)
+    path: Rig/Bats/MiniBat (18)
   m_PositionCurves:
   - curve:
       serializedVersion: 2
@@ -1275,7 +1275,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/Cape
+    path: Rig/Body/Cape
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1300,7 +1300,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1325,7 +1325,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1377,7 +1377,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body
+    path: Rig/Body
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1420,7 +1420,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bat
+    path: Rig/Bat
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1526,7 +1526,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/Head
+    path: Rig/Body/Head
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1596,7 +1596,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/Belt
+    path: Rig/Body/Belt
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1666,7 +1666,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/Waist
+    path: Rig/Body/Waist
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1736,7 +1736,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/Torso
+    path: Rig/Body/Torso
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1806,7 +1806,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/RightHip
+    path: Rig/Body/RightHip
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1876,7 +1876,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/LeftHip
+    path: Rig/Body/LeftHip
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -1946,7 +1946,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/RightShoulder
+    path: Rig/Body/RightShoulder
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2016,7 +2016,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/LeftShoulder
+    path: Rig/Body/LeftShoulder
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2059,7 +2059,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (1)
+    path: Rig/Bats/MiniBat (1)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2102,7 +2102,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (2)
+    path: Rig/Bats/MiniBat (2)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2145,7 +2145,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (3)
+    path: Rig/Bats/MiniBat (3)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2188,7 +2188,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (5)
+    path: Rig/Bats/MiniBat (5)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2231,7 +2231,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (6)
+    path: Rig/Bats/MiniBat (6)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2274,7 +2274,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (7)
+    path: Rig/Bats/MiniBat (7)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2317,7 +2317,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (8)
+    path: Rig/Bats/MiniBat (8)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2360,7 +2360,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (9)
+    path: Rig/Bats/MiniBat (9)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2403,7 +2403,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (10)
+    path: Rig/Bats/MiniBat (10)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2446,7 +2446,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (11)
+    path: Rig/Bats/MiniBat (11)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2489,7 +2489,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (12)
+    path: Rig/Bats/MiniBat (12)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2532,7 +2532,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (13)
+    path: Rig/Bats/MiniBat (13)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2575,7 +2575,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (14)
+    path: Rig/Bats/MiniBat (14)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2618,7 +2618,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (15)
+    path: Rig/Bats/MiniBat (15)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2670,7 +2670,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (16)
+    path: Rig/Bats/MiniBat (16)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2713,7 +2713,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (17)
+    path: Rig/Bats/MiniBat (17)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2756,7 +2756,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (18)
+    path: Rig/Bats/MiniBat (18)
   - curve:
       serializedVersion: 2
       m_Curve:
@@ -2799,7 +2799,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bats/MiniBat (4)
+    path: Rig/Bats/MiniBat (4)
   m_ScaleCurves:
   - curve:
       serializedVersion: 2
@@ -2825,7 +2825,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Bat
+    path: Rig/Bat
   m_FloatCurves:
   - serializedVersion: 2
     curve:
@@ -2853,7 +2853,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -2883,7 +2883,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -2922,7 +2922,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -2970,7 +2970,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bat
+    path: Rig/Bat
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3018,7 +3018,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (18)
+    path: Rig/Bats/MiniBat (18)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3066,7 +3066,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (17)
+    path: Rig/Bats/MiniBat (17)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3114,7 +3114,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (16)
+    path: Rig/Bats/MiniBat (16)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3162,7 +3162,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (15)
+    path: Rig/Bats/MiniBat (15)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3210,7 +3210,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (14)
+    path: Rig/Bats/MiniBat (14)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3258,7 +3258,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (13)
+    path: Rig/Bats/MiniBat (13)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3306,7 +3306,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (12)
+    path: Rig/Bats/MiniBat (12)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3354,7 +3354,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (11)
+    path: Rig/Bats/MiniBat (11)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3402,7 +3402,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (10)
+    path: Rig/Bats/MiniBat (10)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3450,7 +3450,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (5)
+    path: Rig/Bats/MiniBat (5)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3498,7 +3498,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (7)
+    path: Rig/Bats/MiniBat (7)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3546,7 +3546,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (4)
+    path: Rig/Bats/MiniBat (4)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3594,7 +3594,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (6)
+    path: Rig/Bats/MiniBat (6)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3642,7 +3642,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (1)
+    path: Rig/Bats/MiniBat (1)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3690,7 +3690,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (9)
+    path: Rig/Bats/MiniBat (9)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3738,7 +3738,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (8)
+    path: Rig/Bats/MiniBat (8)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3786,7 +3786,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (2)
+    path: Rig/Bats/MiniBat (2)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3834,7 +3834,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (3)
+    path: Rig/Bats/MiniBat (3)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -3847,7 +3847,7 @@ AnimationClip:
   m_ClipBindingConstant:
     genericBindings:
     - serializedVersion: 2
-      path: 3719347191
+      path: 794420894
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3856,7 +3856,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2073732236
+      path: 1622269507
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3865,7 +3865,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2815520639
+      path: 2366561066
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3874,7 +3874,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 694585260
+      path: 3683637957
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3883,7 +3883,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 4005693921
+      path: 472601736
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3892,7 +3892,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1013027270
+      path: 150839655
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3901,7 +3901,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 17307992
+      path: 898902521
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3910,7 +3910,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 4094305027
+      path: 173014524
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3919,7 +3919,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1945462248
+      path: 3794857072
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3928,7 +3928,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2465821183
+      path: 1652095937
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3937,7 +3937,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 3117988529
+      path: 935444513
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3946,7 +3946,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1161702838
+      path: 3802874923
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3955,7 +3955,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1846771317
+      path: 3381008360
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3964,7 +3964,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1997033268
+      path: 3499959977
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3973,7 +3973,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 559081650
+      path: 2261221679
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3982,7 +3982,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 176143217
+      path: 2917847788
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -3991,7 +3991,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 325356080
+      path: 3035751341
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4000,7 +4000,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2499581695
+      path: 862584674
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4009,7 +4009,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2380769214
+      path: 712166947
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4018,7 +4018,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 704116333
+      path: 2817428733
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4027,7 +4027,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 820823852
+      path: 3203775932
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4036,7 +4036,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 465671407
+      path: 2514022015
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4045,7 +4045,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 47883694
+      path: 2361646910
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4054,7 +4054,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1302016873
+      path: 3280095737
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4063,7 +4063,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1417675304
+      path: 3667491000
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4072,7 +4072,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2142065131
+      path: 4055116667
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4081,7 +4081,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1723228330
+      path: 3903789626
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4090,7 +4090,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 3777920101
+      path: 1865877237
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4099,7 +4099,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 944364019
+      path: 2682040430
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4108,7 +4108,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2073732236
+      path: 1622269507
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4117,7 +4117,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 3117988529
+      path: 935444513
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4126,7 +4126,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2465821183
+      path: 1652095937
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4135,7 +4135,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 694585260
+      path: 3683637957
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4144,7 +4144,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 3719347191
+      path: 794420894
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4153,7 +4153,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 4094305027
+      path: 173014524
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4162,7 +4162,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1945462248
+      path: 3794857072
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4171,7 +4171,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1013027270
+      path: 150839655
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4180,7 +4180,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 4005693921
+      path: 472601736
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4189,7 +4189,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 17307992
+      path: 898902521
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4198,7 +4198,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 277611521
+      path: 3452368199
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4207,7 +4207,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2726441999
+      path: 1295760850
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4216,7 +4216,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 3719347191
+      path: 794420894
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4225,7 +4225,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2815520639
+      path: 2366561066
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4234,7 +4234,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 3777920101
+      path: 1865877237
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4243,7 +4243,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1723228330
+      path: 3903789626
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4252,7 +4252,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2142065131
+      path: 4055116667
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4261,7 +4261,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1417675304
+      path: 3667491000
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4270,7 +4270,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1302016873
+      path: 3280095737
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4279,7 +4279,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 47883694
+      path: 2361646910
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4288,7 +4288,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 465671407
+      path: 2514022015
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4297,7 +4297,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 820823852
+      path: 3203775932
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4306,7 +4306,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 704116333
+      path: 2817428733
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4315,7 +4315,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 559081650
+      path: 2261221679
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4324,7 +4324,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 325356080
+      path: 3035751341
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4333,7 +4333,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 944364019
+      path: 2682040430
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4342,7 +4342,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 176143217
+      path: 2917847788
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4351,7 +4351,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1161702838
+      path: 3802874923
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4360,7 +4360,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2380769214
+      path: 712166947
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4369,7 +4369,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2499581695
+      path: 862584674
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4378,7 +4378,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1846771317
+      path: 3381008360
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4387,7 +4387,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1997033268
+      path: 3499959977
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -4396,7 +4396,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 277611521
+      path: 3452368199
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4405,7 +4405,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2726441999
+      path: 1295760850
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -4414,7 +4414,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2726441999
+      path: 1295760850
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4423,7 +4423,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 277611521
+      path: 3452368199
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4432,7 +4432,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2815520639
+      path: 2366561066
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4441,7 +4441,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1161702838
+      path: 3802874923
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4450,7 +4450,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1846771317
+      path: 3381008360
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4459,7 +4459,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1997033268
+      path: 3499959977
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4468,7 +4468,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 559081650
+      path: 2261221679
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4477,7 +4477,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 176143217
+      path: 2917847788
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4486,7 +4486,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 325356080
+      path: 3035751341
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4495,7 +4495,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2499581695
+      path: 862584674
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4504,7 +4504,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2380769214
+      path: 712166947
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4513,7 +4513,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 704116333
+      path: 2817428733
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4522,7 +4522,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 820823852
+      path: 3203775932
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4531,7 +4531,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 465671407
+      path: 2514022015
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4540,7 +4540,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 47883694
+      path: 2361646910
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4549,7 +4549,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1302016873
+      path: 3280095737
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4558,7 +4558,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1417675304
+      path: 3667491000
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4567,7 +4567,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2142065131
+      path: 4055116667
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4576,7 +4576,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 1723228330
+      path: 3903789626
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4585,7 +4585,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 3777920101
+      path: 1865877237
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -4594,7 +4594,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2815520639
+      path: 2366561066
       attribute: 3
       script: {fileID: 0}
       typeID: 4
@@ -4686,7 +4686,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Body
+    path: Rig/Body
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -4752,7 +4752,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Body
+    path: Rig/Body
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -4818,7 +4818,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Body
+    path: Rig/Body
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -4893,7 +4893,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Body/LeftShoulder
+    path: Rig/Body/LeftShoulder
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -4968,7 +4968,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Body/LeftShoulder
+    path: Rig/Body/LeftShoulder
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -5043,7 +5043,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Body/LeftShoulder
+    path: Rig/Body/LeftShoulder
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -5118,7 +5118,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Body/RightShoulder
+    path: Rig/Body/RightShoulder
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -5193,7 +5193,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Body/RightShoulder
+    path: Rig/Body/RightShoulder
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -5268,7 +5268,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Body/RightShoulder
+    path: Rig/Body/RightShoulder
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -5298,7 +5298,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -5328,7 +5328,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -5403,7 +5403,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Body/Head
+    path: Rig/Body/Head
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -5478,7 +5478,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Body/Head
+    path: Rig/Body/Head
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -5553,7 +5553,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Body/Head
+    path: Rig/Body/Head
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -5628,7 +5628,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -5703,7 +5703,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -5778,7 +5778,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -5853,7 +5853,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -5928,7 +5928,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -6003,7 +6003,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -6033,7 +6033,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -6063,7 +6063,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -6093,7 +6093,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -6123,7 +6123,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -6153,7 +6153,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -6183,7 +6183,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -6213,7 +6213,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -6243,7 +6243,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -6273,7 +6273,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -6303,7 +6303,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -6333,7 +6333,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -6363,7 +6363,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -6420,7 +6420,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Body
+    path: Rig/Body
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -6477,7 +6477,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Body
+    path: Rig/Body
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -6534,7 +6534,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Body
+    path: Rig/Body
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -6609,7 +6609,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Body/RightHip
+    path: Rig/Body/RightHip
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -6684,7 +6684,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Body/RightHip
+    path: Rig/Body/RightHip
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -6759,7 +6759,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Body/RightHip
+    path: Rig/Body/RightHip
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -6834,7 +6834,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Body/LeftHip
+    path: Rig/Body/LeftHip
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -6909,7 +6909,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Body/LeftHip
+    path: Rig/Body/LeftHip
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -6984,7 +6984,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Body/LeftHip
+    path: Rig/Body/LeftHip
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -7023,7 +7023,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -7071,7 +7071,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bat
+    path: Rig/Bat
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -7119,7 +7119,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bat
+    path: Rig/Bat
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -7167,7 +7167,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bat
+    path: Rig/Bat
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -7197,7 +7197,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.x
-    path: Bat
+    path: Rig/Bat
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -7227,7 +7227,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.y
-    path: Bat
+    path: Rig/Bat
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -7257,7 +7257,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.z
-    path: Bat
+    path: Rig/Bat
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -7287,7 +7287,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bat
+    path: Rig/Bat
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -7317,7 +7317,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bat
+    path: Rig/Bat
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -7347,7 +7347,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bat
+    path: Rig/Bat
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -7395,7 +7395,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bat
+    path: Rig/Bat
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -7506,7 +7506,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Body/Head
+    path: Rig/Body/Head
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -7617,7 +7617,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Body/Head
+    path: Rig/Body/Head
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -7728,7 +7728,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Body/Head
+    path: Rig/Body/Head
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -7803,7 +7803,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Body/Belt
+    path: Rig/Body/Belt
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -7878,7 +7878,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Body/Belt
+    path: Rig/Body/Belt
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -7953,7 +7953,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Body/Belt
+    path: Rig/Body/Belt
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -8028,7 +8028,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Body/Waist
+    path: Rig/Body/Waist
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -8103,7 +8103,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Body/Waist
+    path: Rig/Body/Waist
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -8178,7 +8178,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Body/Waist
+    path: Rig/Body/Waist
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -8253,7 +8253,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Body/Waist
+    path: Rig/Body/Waist
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -8328,7 +8328,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Body/Waist
+    path: Rig/Body/Waist
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -8403,7 +8403,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Body/Waist
+    path: Rig/Body/Waist
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -8478,7 +8478,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Body/Belt
+    path: Rig/Body/Belt
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -8553,7 +8553,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Body/Belt
+    path: Rig/Body/Belt
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -8628,7 +8628,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Body/Belt
+    path: Rig/Body/Belt
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -8703,7 +8703,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Body/Torso
+    path: Rig/Body/Torso
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -8778,7 +8778,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Body/Torso
+    path: Rig/Body/Torso
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -8853,7 +8853,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Body/Torso
+    path: Rig/Body/Torso
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -8928,7 +8928,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Body/Torso
+    path: Rig/Body/Torso
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -9003,7 +9003,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Body/Torso
+    path: Rig/Body/Torso
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -9078,7 +9078,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Body/Torso
+    path: Rig/Body/Torso
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -9153,7 +9153,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Body/RightHip
+    path: Rig/Body/RightHip
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -9228,7 +9228,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Body/RightHip
+    path: Rig/Body/RightHip
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -9303,7 +9303,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Body/RightHip
+    path: Rig/Body/RightHip
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -9378,7 +9378,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Body/LeftHip
+    path: Rig/Body/LeftHip
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -9453,7 +9453,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Body/LeftHip
+    path: Rig/Body/LeftHip
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -9528,7 +9528,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Body/LeftHip
+    path: Rig/Body/LeftHip
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -9603,7 +9603,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Body/RightShoulder
+    path: Rig/Body/RightShoulder
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -9678,7 +9678,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Body/RightShoulder
+    path: Rig/Body/RightShoulder
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -9753,7 +9753,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Body/RightShoulder
+    path: Rig/Body/RightShoulder
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -9828,7 +9828,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Body/LeftShoulder
+    path: Rig/Body/LeftShoulder
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -9903,7 +9903,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Body/LeftShoulder
+    path: Rig/Body/LeftShoulder
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -9978,7 +9978,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Body/LeftShoulder
+    path: Rig/Body/LeftShoulder
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -10026,7 +10026,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (18)
+    path: Rig/Bats/MiniBat (18)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10074,7 +10074,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (17)
+    path: Rig/Bats/MiniBat (17)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10122,7 +10122,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (16)
+    path: Rig/Bats/MiniBat (16)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10170,7 +10170,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (15)
+    path: Rig/Bats/MiniBat (15)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10218,7 +10218,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (14)
+    path: Rig/Bats/MiniBat (14)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10266,7 +10266,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (13)
+    path: Rig/Bats/MiniBat (13)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10314,7 +10314,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (12)
+    path: Rig/Bats/MiniBat (12)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10362,7 +10362,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (11)
+    path: Rig/Bats/MiniBat (11)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10410,7 +10410,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (10)
+    path: Rig/Bats/MiniBat (10)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10458,7 +10458,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (5)
+    path: Rig/Bats/MiniBat (5)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10506,7 +10506,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (7)
+    path: Rig/Bats/MiniBat (7)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10554,7 +10554,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (4)
+    path: Rig/Bats/MiniBat (4)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10602,7 +10602,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (6)
+    path: Rig/Bats/MiniBat (6)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10650,7 +10650,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (1)
+    path: Rig/Bats/MiniBat (1)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10698,7 +10698,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (9)
+    path: Rig/Bats/MiniBat (9)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10746,7 +10746,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (8)
+    path: Rig/Bats/MiniBat (8)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10794,7 +10794,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (2)
+    path: Rig/Bats/MiniBat (2)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10842,7 +10842,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Bats/MiniBat (3)
+    path: Rig/Bats/MiniBat (3)
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -10890,7 +10890,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (1)
+    path: Rig/Bats/MiniBat (1)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -10938,7 +10938,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (1)
+    path: Rig/Bats/MiniBat (1)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -10986,7 +10986,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (1)
+    path: Rig/Bats/MiniBat (1)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -11016,7 +11016,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (1)
+    path: Rig/Bats/MiniBat (1)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -11046,7 +11046,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (1)
+    path: Rig/Bats/MiniBat (1)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -11076,7 +11076,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (1)
+    path: Rig/Bats/MiniBat (1)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -11124,7 +11124,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (2)
+    path: Rig/Bats/MiniBat (2)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -11172,7 +11172,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (2)
+    path: Rig/Bats/MiniBat (2)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -11220,7 +11220,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (2)
+    path: Rig/Bats/MiniBat (2)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -11250,7 +11250,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (2)
+    path: Rig/Bats/MiniBat (2)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -11280,7 +11280,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (2)
+    path: Rig/Bats/MiniBat (2)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -11310,7 +11310,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (2)
+    path: Rig/Bats/MiniBat (2)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -11358,7 +11358,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (3)
+    path: Rig/Bats/MiniBat (3)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -11406,7 +11406,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (3)
+    path: Rig/Bats/MiniBat (3)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -11454,7 +11454,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (3)
+    path: Rig/Bats/MiniBat (3)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -11484,7 +11484,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (3)
+    path: Rig/Bats/MiniBat (3)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -11514,7 +11514,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (3)
+    path: Rig/Bats/MiniBat (3)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -11544,7 +11544,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (3)
+    path: Rig/Bats/MiniBat (3)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -11592,7 +11592,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (5)
+    path: Rig/Bats/MiniBat (5)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -11640,7 +11640,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (5)
+    path: Rig/Bats/MiniBat (5)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -11688,7 +11688,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (5)
+    path: Rig/Bats/MiniBat (5)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -11718,7 +11718,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (5)
+    path: Rig/Bats/MiniBat (5)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -11748,7 +11748,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (5)
+    path: Rig/Bats/MiniBat (5)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -11778,7 +11778,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (5)
+    path: Rig/Bats/MiniBat (5)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -11826,7 +11826,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (6)
+    path: Rig/Bats/MiniBat (6)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -11874,7 +11874,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (6)
+    path: Rig/Bats/MiniBat (6)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -11922,7 +11922,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (6)
+    path: Rig/Bats/MiniBat (6)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -11952,7 +11952,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (6)
+    path: Rig/Bats/MiniBat (6)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -11982,7 +11982,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (6)
+    path: Rig/Bats/MiniBat (6)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -12012,7 +12012,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (6)
+    path: Rig/Bats/MiniBat (6)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -12060,7 +12060,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (7)
+    path: Rig/Bats/MiniBat (7)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -12108,7 +12108,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (7)
+    path: Rig/Bats/MiniBat (7)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -12156,7 +12156,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (7)
+    path: Rig/Bats/MiniBat (7)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -12186,7 +12186,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (7)
+    path: Rig/Bats/MiniBat (7)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -12216,7 +12216,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (7)
+    path: Rig/Bats/MiniBat (7)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -12246,7 +12246,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (7)
+    path: Rig/Bats/MiniBat (7)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -12294,7 +12294,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (8)
+    path: Rig/Bats/MiniBat (8)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -12342,7 +12342,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (8)
+    path: Rig/Bats/MiniBat (8)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -12390,7 +12390,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (8)
+    path: Rig/Bats/MiniBat (8)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -12420,7 +12420,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (8)
+    path: Rig/Bats/MiniBat (8)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -12450,7 +12450,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (8)
+    path: Rig/Bats/MiniBat (8)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -12480,7 +12480,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (8)
+    path: Rig/Bats/MiniBat (8)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -12528,7 +12528,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (9)
+    path: Rig/Bats/MiniBat (9)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -12576,7 +12576,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (9)
+    path: Rig/Bats/MiniBat (9)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -12624,7 +12624,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (9)
+    path: Rig/Bats/MiniBat (9)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -12654,7 +12654,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (9)
+    path: Rig/Bats/MiniBat (9)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -12684,7 +12684,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (9)
+    path: Rig/Bats/MiniBat (9)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -12714,7 +12714,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (9)
+    path: Rig/Bats/MiniBat (9)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -12762,7 +12762,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (10)
+    path: Rig/Bats/MiniBat (10)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -12810,7 +12810,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (10)
+    path: Rig/Bats/MiniBat (10)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -12858,7 +12858,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (10)
+    path: Rig/Bats/MiniBat (10)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -12888,7 +12888,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (10)
+    path: Rig/Bats/MiniBat (10)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -12918,7 +12918,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (10)
+    path: Rig/Bats/MiniBat (10)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -12948,7 +12948,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (10)
+    path: Rig/Bats/MiniBat (10)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -12996,7 +12996,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (11)
+    path: Rig/Bats/MiniBat (11)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -13044,7 +13044,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (11)
+    path: Rig/Bats/MiniBat (11)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -13092,7 +13092,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (11)
+    path: Rig/Bats/MiniBat (11)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -13122,7 +13122,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (11)
+    path: Rig/Bats/MiniBat (11)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -13152,7 +13152,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (11)
+    path: Rig/Bats/MiniBat (11)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -13182,7 +13182,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (11)
+    path: Rig/Bats/MiniBat (11)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -13230,7 +13230,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (12)
+    path: Rig/Bats/MiniBat (12)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -13278,7 +13278,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (12)
+    path: Rig/Bats/MiniBat (12)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -13326,7 +13326,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (12)
+    path: Rig/Bats/MiniBat (12)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -13356,7 +13356,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (12)
+    path: Rig/Bats/MiniBat (12)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -13386,7 +13386,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (12)
+    path: Rig/Bats/MiniBat (12)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -13416,7 +13416,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (12)
+    path: Rig/Bats/MiniBat (12)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -13464,7 +13464,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (13)
+    path: Rig/Bats/MiniBat (13)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -13512,7 +13512,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (13)
+    path: Rig/Bats/MiniBat (13)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -13560,7 +13560,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (13)
+    path: Rig/Bats/MiniBat (13)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -13590,7 +13590,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (13)
+    path: Rig/Bats/MiniBat (13)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -13620,7 +13620,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (13)
+    path: Rig/Bats/MiniBat (13)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -13650,7 +13650,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (13)
+    path: Rig/Bats/MiniBat (13)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -13680,7 +13680,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (14)
+    path: Rig/Bats/MiniBat (14)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -13710,7 +13710,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (14)
+    path: Rig/Bats/MiniBat (14)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -13740,7 +13740,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (14)
+    path: Rig/Bats/MiniBat (14)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -13788,7 +13788,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (14)
+    path: Rig/Bats/MiniBat (14)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -13836,7 +13836,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (14)
+    path: Rig/Bats/MiniBat (14)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -13884,7 +13884,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (14)
+    path: Rig/Bats/MiniBat (14)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -13932,7 +13932,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (15)
+    path: Rig/Bats/MiniBat (15)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -13980,7 +13980,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (15)
+    path: Rig/Bats/MiniBat (15)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -14028,7 +14028,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (15)
+    path: Rig/Bats/MiniBat (15)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -14058,7 +14058,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (15)
+    path: Rig/Bats/MiniBat (15)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -14088,7 +14088,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (15)
+    path: Rig/Bats/MiniBat (15)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -14118,7 +14118,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (15)
+    path: Rig/Bats/MiniBat (15)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -14175,7 +14175,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (16)
+    path: Rig/Bats/MiniBat (16)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -14232,7 +14232,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (16)
+    path: Rig/Bats/MiniBat (16)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -14289,7 +14289,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (16)
+    path: Rig/Bats/MiniBat (16)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -14319,7 +14319,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (16)
+    path: Rig/Bats/MiniBat (16)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -14349,7 +14349,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (16)
+    path: Rig/Bats/MiniBat (16)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -14379,7 +14379,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (16)
+    path: Rig/Bats/MiniBat (16)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -14409,7 +14409,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (17)
+    path: Rig/Bats/MiniBat (17)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -14439,7 +14439,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (17)
+    path: Rig/Bats/MiniBat (17)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -14469,7 +14469,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (17)
+    path: Rig/Bats/MiniBat (17)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -14517,7 +14517,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (17)
+    path: Rig/Bats/MiniBat (17)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -14565,7 +14565,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (17)
+    path: Rig/Bats/MiniBat (17)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -14613,7 +14613,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (17)
+    path: Rig/Bats/MiniBat (17)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -14661,7 +14661,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (18)
+    path: Rig/Bats/MiniBat (18)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -14709,7 +14709,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (18)
+    path: Rig/Bats/MiniBat (18)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -14757,7 +14757,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (18)
+    path: Rig/Bats/MiniBat (18)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -14787,7 +14787,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Bats/MiniBat (18)
+    path: Rig/Bats/MiniBat (18)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -14817,7 +14817,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Bats/MiniBat (18)
+    path: Rig/Bats/MiniBat (18)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -14847,7 +14847,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Bats/MiniBat (18)
+    path: Rig/Bats/MiniBat (18)
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -14895,7 +14895,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Bats/MiniBat (4)
+    path: Rig/Bats/MiniBat (4)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -14943,7 +14943,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Bats/MiniBat (4)
+    path: Rig/Bats/MiniBat (4)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -14991,7 +14991,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Bats/MiniBat (4)
+    path: Rig/Bats/MiniBat (4)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15004,7 +15004,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Body/LeftHip
+    path: Rig/Body/LeftHip
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15016,7 +15016,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Body/LeftHip
+    path: Rig/Body/LeftHip
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15028,7 +15028,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Body/LeftHip
+    path: Rig/Body/LeftHip
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15040,7 +15040,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15052,7 +15052,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15064,7 +15064,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15076,7 +15076,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Body/RightShoulder
+    path: Rig/Body/RightShoulder
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15088,7 +15088,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Body/RightShoulder
+    path: Rig/Body/RightShoulder
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15100,7 +15100,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Body/RightShoulder
+    path: Rig/Body/RightShoulder
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15112,7 +15112,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Body
+    path: Rig/Body
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15124,7 +15124,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Body
+    path: Rig/Body
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15136,7 +15136,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Body
+    path: Rig/Body
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15148,7 +15148,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Body/Belt
+    path: Rig/Body/Belt
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15160,7 +15160,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Body/Belt
+    path: Rig/Body/Belt
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15172,7 +15172,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Body/Belt
+    path: Rig/Body/Belt
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15184,7 +15184,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bat
+    path: Rig/Bat
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15196,7 +15196,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bat
+    path: Rig/Bat
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15208,7 +15208,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bat
+    path: Rig/Bat
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15220,7 +15220,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Body/LeftShoulder
+    path: Rig/Body/LeftShoulder
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15232,7 +15232,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Body/LeftShoulder
+    path: Rig/Body/LeftShoulder
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15244,7 +15244,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Body/LeftShoulder
+    path: Rig/Body/LeftShoulder
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15256,7 +15256,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Body/RightHip
+    path: Rig/Body/RightHip
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15268,7 +15268,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Body/RightHip
+    path: Rig/Body/RightHip
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15280,7 +15280,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Body/RightHip
+    path: Rig/Body/RightHip
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15292,7 +15292,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Body/Head
+    path: Rig/Body/Head
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15304,7 +15304,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Body/Head
+    path: Rig/Body/Head
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15316,7 +15316,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Body/Head
+    path: Rig/Body/Head
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15328,7 +15328,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15340,7 +15340,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15352,7 +15352,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15364,7 +15364,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Body/Torso
+    path: Rig/Body/Torso
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15376,7 +15376,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Body/Torso
+    path: Rig/Body/Torso
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15388,7 +15388,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Body/Torso
+    path: Rig/Body/Torso
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15400,7 +15400,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15412,7 +15412,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15424,7 +15424,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15436,7 +15436,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Body/Waist
+    path: Rig/Body/Waist
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15448,7 +15448,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Body/Waist
+    path: Rig/Body/Waist
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15460,7 +15460,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Body/Waist
+    path: Rig/Body/Waist
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15472,7 +15472,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (18)
+    path: Rig/Bats/MiniBat (18)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15484,7 +15484,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (18)
+    path: Rig/Bats/MiniBat (18)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15496,7 +15496,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (18)
+    path: Rig/Bats/MiniBat (18)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15508,7 +15508,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (13)
+    path: Rig/Bats/MiniBat (13)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15520,7 +15520,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (13)
+    path: Rig/Bats/MiniBat (13)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15532,7 +15532,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (13)
+    path: Rig/Bats/MiniBat (13)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15544,7 +15544,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (2)
+    path: Rig/Bats/MiniBat (2)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15556,7 +15556,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (2)
+    path: Rig/Bats/MiniBat (2)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15568,7 +15568,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (2)
+    path: Rig/Bats/MiniBat (2)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15580,7 +15580,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (3)
+    path: Rig/Bats/MiniBat (3)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15592,7 +15592,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (3)
+    path: Rig/Bats/MiniBat (3)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15604,7 +15604,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (3)
+    path: Rig/Bats/MiniBat (3)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15616,7 +15616,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (5)
+    path: Rig/Bats/MiniBat (5)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15628,7 +15628,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (5)
+    path: Rig/Bats/MiniBat (5)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15640,7 +15640,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (5)
+    path: Rig/Bats/MiniBat (5)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15652,7 +15652,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (6)
+    path: Rig/Bats/MiniBat (6)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15664,7 +15664,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (6)
+    path: Rig/Bats/MiniBat (6)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15676,7 +15676,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (6)
+    path: Rig/Bats/MiniBat (6)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15688,7 +15688,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (7)
+    path: Rig/Bats/MiniBat (7)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15700,7 +15700,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (7)
+    path: Rig/Bats/MiniBat (7)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15712,7 +15712,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (7)
+    path: Rig/Bats/MiniBat (7)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15724,7 +15724,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (8)
+    path: Rig/Bats/MiniBat (8)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15736,7 +15736,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (8)
+    path: Rig/Bats/MiniBat (8)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15748,7 +15748,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (8)
+    path: Rig/Bats/MiniBat (8)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15760,7 +15760,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (1)
+    path: Rig/Bats/MiniBat (1)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15772,7 +15772,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (1)
+    path: Rig/Bats/MiniBat (1)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15784,7 +15784,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (1)
+    path: Rig/Bats/MiniBat (1)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15796,7 +15796,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (10)
+    path: Rig/Bats/MiniBat (10)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15808,7 +15808,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (10)
+    path: Rig/Bats/MiniBat (10)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15820,7 +15820,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (10)
+    path: Rig/Bats/MiniBat (10)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15832,7 +15832,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (11)
+    path: Rig/Bats/MiniBat (11)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15844,7 +15844,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (11)
+    path: Rig/Bats/MiniBat (11)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15856,7 +15856,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (11)
+    path: Rig/Bats/MiniBat (11)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15868,7 +15868,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (12)
+    path: Rig/Bats/MiniBat (12)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15880,7 +15880,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (12)
+    path: Rig/Bats/MiniBat (12)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15892,7 +15892,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (12)
+    path: Rig/Bats/MiniBat (12)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15904,7 +15904,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (17)
+    path: Rig/Bats/MiniBat (17)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15916,7 +15916,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (17)
+    path: Rig/Bats/MiniBat (17)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15928,7 +15928,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (17)
+    path: Rig/Bats/MiniBat (17)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15940,7 +15940,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (14)
+    path: Rig/Bats/MiniBat (14)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15952,7 +15952,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (14)
+    path: Rig/Bats/MiniBat (14)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15964,7 +15964,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (14)
+    path: Rig/Bats/MiniBat (14)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15976,7 +15976,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (15)
+    path: Rig/Bats/MiniBat (15)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -15988,7 +15988,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (15)
+    path: Rig/Bats/MiniBat (15)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -16000,7 +16000,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (15)
+    path: Rig/Bats/MiniBat (15)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -16012,7 +16012,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (16)
+    path: Rig/Bats/MiniBat (16)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -16024,7 +16024,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (16)
+    path: Rig/Bats/MiniBat (16)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -16036,7 +16036,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (16)
+    path: Rig/Bats/MiniBat (16)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -16048,7 +16048,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Bats/MiniBat (9)
+    path: Rig/Bats/MiniBat (9)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -16060,7 +16060,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Bats/MiniBat (9)
+    path: Rig/Bats/MiniBat (9)
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -16072,7 +16072,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Bats/MiniBat (9)
+    path: Rig/Bats/MiniBat (9)
     classID: 4
     script: {fileID: 0}
     flags: 0

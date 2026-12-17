@@ -92,7 +92,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/Cape
+    path: Rig/Body/Cape
   m_PositionCurves:
   - curve:
       serializedVersion: 2
@@ -172,7 +172,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Body/Cape
+    path: Rig/Body/Cape
   m_ScaleCurves: []
   m_FloatCurves:
   - serializedVersion: 2
@@ -192,7 +192,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -213,7 +213,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -226,7 +226,7 @@ AnimationClip:
   m_ClipBindingConstant:
     genericBindings:
     - serializedVersion: 2
-      path: 3719347191
+      path: 794420894
       attribute: 1
       script: {fileID: 0}
       typeID: 4
@@ -235,7 +235,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 3719347191
+      path: 794420894
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -244,7 +244,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 277611521
+      path: 3452368199
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -253,7 +253,7 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
-      path: 2726441999
+      path: 1295760850
       attribute: 3305885265
       script: {fileID: 0}
       typeID: 23
@@ -363,7 +363,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.x
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -447,7 +447,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.y
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -531,7 +531,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -615,7 +615,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.x
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -699,7 +699,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.y
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -783,7 +783,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalPosition.z
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -804,7 +804,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Body/LeftShoulder/LeftArm/LeftHand/Batarang
+    path: Rig/Body/LeftShoulder/LeftArm/LeftHand/Batarang
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -825,7 +825,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_Enabled
-    path: Body/RightShoulder/RightArm/RightHand/Batarang
+    path: Rig/Body/RightShoulder/RightArm/RightHand/Batarang
     classID: 23
     script: {fileID: 0}
     flags: 0
@@ -838,7 +838,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -850,7 +850,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 0
@@ -862,7 +862,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Body/Cape
+    path: Rig/Body/Cape
     classID: 4
     script: {fileID: 0}
     flags: 0
