@@ -349,7 +349,8 @@ public class WinnerScreenUI : MonoBehaviour
             return;
         }
 
-        float blinkAlpha = Mathf.Abs(Mathf.Sin(Time.unscaledTime * blinkSpeed));
+        // Same blink as the main and pause menus (shared helper).
+        float blinkAlpha = MenuOptionStyle.BlinkAlpha(blinkSpeed);
 
         for (int i = 0; i < optionTexts.Length; i++)
         {
