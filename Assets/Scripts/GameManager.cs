@@ -21,6 +21,8 @@ public class GameManager : MonoBehaviour
 
     private const string FightSceneName = "FightScene";
     private const string CharacterSelectionSceneName = "CharacterSelectionScene";
+    private const string StageSelectionSceneName = "StageSelectionScene";
+    private const string MainMenuSceneName = "MainMenuScene";
 
     [SerializeField] private GameMode currentMode = GameMode.Multiplayer;
     [SerializeField] private GameObject winnerSpawnPoint;
@@ -205,6 +207,22 @@ public class GameManager : MonoBehaviour
         stageSelection = "None";
         ClearWinnerSelection();
         SceneManager.LoadScene(CharacterSelectionSceneName);
+    }
+
+    // After a match: same fighters, mode and CPU level, but pick the stage again.
+    public void GoToStageSelection()
+    {
+        stageSelection = "None";
+        ClearWinnerSelection();
+        SceneManager.LoadScene(StageSelectionSceneName);
+    }
+
+    // After a match: back to the title screen, starting over from scratch.
+    public void GoToMainMenu()
+    {
+        ClearSelections();
+        ClearWinnerSelection();
+        SceneManager.LoadScene(MainMenuSceneName);
     }
 
     public void ClearStageSelection()

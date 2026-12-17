@@ -1506,8 +1506,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WinnerScreenUI
   promptText: {fileID: 1791994107}
-  nextAction: {fileID: -4645664107522570380, guid: d69f5cc184bdc4cf9a4ebb857954208a, type: 3}
-  blinkSpeed: 1.2
+  optionFont: {fileID: 11400000, guid: b0cb21fae8f17424bb54666b335e3b1d, type: 2}
+  fontSize: 100
+  optionSpacing: 300
+  selectedScale: 1.15
+  unselectedScale: 1
+  blinkSpeed: 4
+  batmanIcon: {fileID: 2800000, guid: c555a7f130ce04a8e983ff8d09e97aa4, type: 3}
+  jokerIcon: {fileID: 2800000, guid: 84c6895dfe7774456b6e43b2ddf22d66, type: 3}
+  redHoodIcon: {fileID: 2800000, guid: d42d2fed4570f4df7839649de2351898, type: 3}
+  player1Ring: {fileID: 2800000, guid: 6546053009c8140b380d86273809c681, type: 3}
+  player2Ring: {fileID: 2800000, guid: 68fd13d37c63241e78411d5b80cc9976, type: 3}
+  iconSize: 120
+  iconGap: 30
+  showIconInSinglePlayer: 1
+  inputDelay: 0.5
+  fadeDuration: 0.6
 --- !u!1 &526775755
 GameObject:
   m_ObjectHideFlags: 0
