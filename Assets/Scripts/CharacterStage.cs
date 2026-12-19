@@ -85,7 +85,7 @@ public partial class Character
     private enum LedgeClimbMode { Normal, Attack, Roll }
 
     private static readonly List<Ledge> stageLedges = new List<Ledge>();
-    private static int stageLedgeSceneHandle = -1;
+    private static Scene stageLedgeScene;
     private static float stageLedgeCacheTime = -999f;
 
     private bool isHangingOnLedge = false;
@@ -301,8 +301,8 @@ public partial class Character
 
     private static void RefreshStageLedges()
     {
-        int scene = SceneManager.GetActiveScene().handle;
-        bool stale = scene != stageLedgeSceneHandle || Time.time - stageLedgeCacheTime > 2f;
+        Scene scene = SceneManager.GetActiveScene();
+        bool stale = scene != stageLedgeScene || Time.time - stageLedgeCacheTime > 2f;
         if (!stale)
         {
             for (int i = 0; i < stageLedges.Count; i++)
@@ -312,7 +312,7 @@ public partial class Character
         }
         if (!stale) return;
 
-        stageLedgeSceneHandle = scene;
+        stageLedgeScene = scene;
         stageLedgeCacheTime = Time.time;
         stageLedges.Clear();
 
