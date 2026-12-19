@@ -33,9 +33,9 @@ public class CameraController : MonoBehaviour
     [Tooltip("Z of the plane the fighters fight on.")]
     [SerializeField] private float stagePlaneZ = 0f;
     [Tooltip("Fighters are clamped to this area before framing, so a fighter flying toward the blast zone doesn't drag the camera with it. x = min X, y = max X.")]
-    [SerializeField] private Vector2 framingAreaX = new Vector2(-24f, 24f);
+    [SerializeField] private Vector2 framingAreaX = new Vector2(-30f, 30f);
     [Tooltip("x = min Y, y = max Y.")]
-    [SerializeField] private Vector2 framingAreaY = new Vector2(-5f, 24f);
+    [SerializeField] private Vector2 framingAreaY = new Vector2(-12f, 26f);
 
     [Header("Zoom (camera distance)")]
     [Tooltip("Closest the camera gets to the stage plane.")]
@@ -57,7 +57,7 @@ public class CameraController : MonoBehaviour
     [Tooltip("The camera never shows anything outside this rectangle (unless it's smaller than the view). x = min X, y = max X.")]
     [SerializeField] private Vector2 cameraBoundsX = new Vector2(-32f, 32f);
     [Tooltip("x = min Y, y = max Y.")]
-    [SerializeField] private Vector2 cameraBoundsY = new Vector2(-8f, 30f);
+    [SerializeField] private Vector2 cameraBoundsY = new Vector2(-15f, 30f);
 
     [Header("Cinematics")]
     [Tooltip("Field of view for the intro shots. 0 = use the value set on the Camera in the scene.")]
@@ -109,6 +109,90 @@ public class CameraController : MonoBehaviour
     public bool IsIntroActive => isIntroActive;
 
     public IReadOnlyList<Character> Characters => characters;
+
+    // ---- Screen shake and finish zoom (Smash hit effects) ----
+
+    private static readonly List<CameraController> instances = new List<CameraController>();
+    private float shakeAmplitude;
+    private float shakeDuration;
+    private float shakeEndTime = -1f;
+    private Vector3 zoomFocus;
+    private float zoomStartTime = -1f;
+    private float zoomEndTime = -1f;
+
+    [Header("Hit effects")]
+    [Tooltip("How close the finish zoom gets to the fighter (camera distance).")]
+    [SerializeField] private float finishZoomDistance = 10f;
+    [Tooltip("Turn screen shake off here if it's too much.")]
+    [SerializeField] private bool screenShake = true;
+
+    private void OnEnable()
+    {
+        if (!instances.Contains(this)) instances.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        instances.Remove(this);
+    }
+
+    // Shakes every fight camera (strong hits, KOs, shield breaks).
+    public static void ShakeAll(float amplitude, float duration)
+    {
+        foreach (CameraController c in instances)
+        {
+            if (c != null) c.Shake(amplitude, duration);
+        }
+    }
+
+    // Moves every fight camera close to a point for a moment (the finish zoom).
+    public static void ZoomAll(Vector3 point, float duration)
+    {
+        foreach (CameraController c in instances)
+        {
+            if (c != null) c.ZoomTo(point, duration);
+        }
+    }
+
+    public void Shake(float amplitude, float duration)
+    {
+        if (!screenShake || amplitude <= 0f || duration <= 0f) return;
+        float remaining = Time.unscaledTime < shakeEndTime ? shakeAmplitude * (shakeEndTime - Time.unscaledTime) / Mathf.Max(0.01f, shakeDuration) : 0f;
+        if (amplitude < remaining) return;
+        shakeAmplitude = amplitude;
+        shakeDuration = duration;
+        shakeEndTime = Time.unscaledTime + duration;
+    }
+
+    public void ZoomTo(Vector3 point, float duration)
+    {
+        zoomFocus = point;
+        zoomStartTime = Time.unscaledTime;
+        zoomEndTime = Time.unscaledTime + Mathf.Max(0.05f, duration);
+    }
+
+    private Vector3 ApplyZoomAndShake(Vector3 position, Quaternion rotation)
+    {
+        float now = Time.unscaledTime;
+        if (now < zoomEndTime)
+        {
+            float t = Mathf.InverseLerp(zoomStartTime, zoomEndTime, now);
+            // In fast, hold, and back out at the end.
+            float weight = t < 0.25f ? t / 0.25f : (t > 0.8f ? (1f - t) / 0.2f : 1f);
+            weight = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(weight));
+            Vector3 close = new Vector3(zoomFocus.x, zoomFocus.y, stagePlaneZ) - rotation * Vector3.forward * finishZoomDistance;
+            position = Vector3.Lerp(position, close, weight);
+        }
+
+        if (now < shakeEndTime)
+        {
+            float k = (shakeEndTime - now) / Mathf.Max(0.01f, shakeDuration);
+            Vector2 r = Random.insideUnitCircle * shakeAmplitude * k;
+            position += rotation * new Vector3(r.x, r.y, 0f);
+        }
+
+        return position;
+    }
 
     private void Awake()
     {
@@ -195,7 +279,9 @@ public class CameraController : MonoBehaviour
         focus = ClampFocusToBounds(focus, distance);
 
         transform.rotation = rotation;
-        transform.position = focus - rotation * Vector3.forward * distance;
+        Vector3 cameraPosition = focus - rotation * Vector3.forward * distance;
+        cameraPosition = ApplyZoomAndShake(cameraPosition, rotation);
+        transform.position = cameraPosition;
         hasFollowedFighters = true;
     }
 

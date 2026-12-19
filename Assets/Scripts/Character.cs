@@ -54,9 +54,9 @@ public partial class Character : MonoBehaviour
     [Tooltip("Smash weight. Heavier fighters fly less far. Most Smash fighters are 80 to 120; 100 is average.")]
     [SerializeField] private float weight = 100f;
     [Tooltip("Turns Smash knockback units into launch speed (m/s). Raise it to make every hit send further and stocks end sooner. 0.22 puts KOs from a strong hit near the edge at about 120 to 150%.")]
-    [SerializeField] private float knockbackToSpeed = 0.22f;
+    [SerializeField] private float knockbackToSpeed = 0.3375f;
     [Tooltip("How fast the launch slows down in the air (m/s per second), like Smash's knockback decay.")]
-    [SerializeField] private float launchSpeedDecay = 30f;
+    [SerializeField] private float launchSpeedDecay = 34.4f;
     [Tooltip("How fast a launch along the ground slows down (m/s per second).")]
     [SerializeField] private float launchGroundFriction = 60f;
     [Tooltip("Upper limit for launch speed (m/s).")]
@@ -109,7 +109,7 @@ public partial class Character : MonoBehaviour
     [Header("Hitlag (both fighters freeze on hit)")]
     [Tooltip("1 = Smash's hitlag (about 0.2 s on a strong hit). 0 turns it off.")]
     [SerializeField] private float hitlagScale = 1f;
-    [SerializeField] private float maxHitlag = 0.3f;
+    [SerializeField] private float maxHitlag = 0.5f;
 
     [Header("Hitstun")]
     [Tooltip("Smash gives 0.4 frames of hitstun per knockback unit. Higher = longer combos.")]
@@ -120,7 +120,7 @@ public partial class Character : MonoBehaviour
 
     [Header("Surviving a launch")]
     [Tooltip("Directional influence: holding a direction when hit bends the launch by up to this many degrees.")]
-    [SerializeField] private float maxDirectionalInfluence = 15f;
+    [SerializeField] private float maxDirectionalInfluence = 10f;
     [Tooltip("How fast a launched fighter can steer once hitstun ends (m/s per second).")]
     [SerializeField] private float launchAirControl = 25f;
     [Tooltip("Being hit gives back the double jump, like in Smash, so you can try to get back.")]
@@ -254,7 +254,8 @@ public partial class Character : MonoBehaviour
 
     public void SetOwner(Player player) { owner = player; }
 
-    public bool CanAcceptActions => !isDead && !isKnockbackControlLocked;
+    public bool CanAcceptActions => !isDead && !IsActionLockedByDefense
+        && (!isKnockbackControlLocked || IsHitstunCancelWindow(hitstunAirDodgeCancelFrame));
     public bool IsDead => isDead;
 
     public int FacingDirection => facingDirection >= 0 ? 1 : -1;
@@ -296,6 +297,13 @@ public partial class Character : MonoBehaviour
     {
         moveInput = direction;
         TrackDownHeld(direction);
+        TrackFastFallTap(direction);
+        TrackSdiInput(direction);
+
+        if (onRevivalPlatform && !isDead && (Mathf.Abs(direction.x) > 0.3f || direction.y < -0.5f))
+        {
+            LeaveRevivalPlatform();
+        }
 
         if (isDead || isKnockbackControlLocked)
         {
@@ -306,6 +314,14 @@ public partial class Character : MonoBehaviour
         if (isHangingOnLedge || isClimbingLedge)
         {
             // The ledge reads the direction in FixedUpdate (climb, let go).
+            isWalking = false;
+            return;
+        }
+
+        TrackDefenseDirections(direction);
+
+        if (IsFacingLockedByDefense())
+        {
             isWalking = false;
             return;
         }
@@ -333,12 +349,16 @@ public partial class Character : MonoBehaviour
     public virtual void Jump()
     {
         if (HandleLedgeJumpInput()) return;
+        LeaveRevivalPlatform(true);
+        if (HandleDefenseJumpInput()) return;
         if (BufferJumpDuringLandingLag()) return;
         if (isDead || isKnockbackControlLocked || isAttacking || isDodging || isHurt || isLanding) return;
 
         // Smash moveset: a short jump squat on the ground, so Jump + Attack pressed
         // together can be the up tilt (and Jump + Special the up special).
         if (HandleSmashJump()) return;
+        // The same 3-frame jump squat for fighters without the Smash moveset.
+        if (HandleGenericJumpSquat()) return;
 
         DoJump();
     }
@@ -349,6 +369,7 @@ public partial class Character : MonoBehaviour
 
         if (isGrounded || jumpsRemaining > 0)
         {
+            bool groundJump = isGrounded;
             ReproduceJumpClip();
             isGrounded = false;
 
@@ -371,10 +392,17 @@ public partial class Character : MonoBehaviour
 
             jumpsRemaining--;
 
-            Vector3 vel = rb.linearVelocity;
-            rb.linearVelocity = new Vector3(vel.x, 0f, vel.z);
-            rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
-            jumpRiseActive = true;
+            if (smashPhysics)
+            {
+                ApplySmashJumpVelocity(groundJump);
+            }
+            else
+            {
+                Vector3 vel = rb.linearVelocity;
+                rb.linearVelocity = new Vector3(vel.x, 0f, vel.z);
+                rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+                jumpRiseActive = true;
+            }
         }
     }
 
@@ -383,6 +411,9 @@ public partial class Character : MonoBehaviour
     public virtual void Attack1()
     {
         if (HandleLedgeActionInput(false)) return;
+        LeaveRevivalPlatform();
+        if (isKnockbackControlLocked && !TryHitstunCancel(hitstunAerialCancelFrame)) return;
+        if (HandleDefenseAttackInput()) return;
         if (isDead || animator == null || isKnockbackControlLocked) return;
         if (smashMovesetReady) { SmashAttackInput(); return; }
 
@@ -404,6 +435,9 @@ public partial class Character : MonoBehaviour
     public virtual void Attack2()
     {
         if (HandleLedgeActionInput(false)) return;
+        LeaveRevivalPlatform();
+        if (isKnockbackControlLocked && !TryHitstunCancel(hitstunAerialCancelFrame)) return;
+        if (HandleDefenseSpecialInput()) return;
         if (isDead || animator == null || isKnockbackControlLocked) return;
         if (smashMovesetReady) { SmashSpecialInput(); return; }
 
@@ -420,6 +454,8 @@ public partial class Character : MonoBehaviour
     public void Kick()
     {
         if (HandleLedgeActionInput(false)) return;
+        LeaveRevivalPlatform();
+        if (HandleDefenseAttackInput()) return;
         if (isDead || animator == null || isKnockbackControlLocked) return;
         if (smashMovesetReady) { SmashKick(); return; }
 
@@ -437,6 +473,8 @@ public partial class Character : MonoBehaviour
     public void RangedAttack(int direction)
     {
         if (HandleLedgeActionInput(false)) return;
+        LeaveRevivalPlatform();
+        if (HandleDefenseSpecialInput()) return;
         if (isDead || animator == null || isKnockbackControlLocked) return;
         if (!IsRangedReady || isHelpless) return;
         if (groundAttackPending || chargingMove != SmashMove.None) return;
@@ -600,7 +638,10 @@ public partial class Character : MonoBehaviour
     /// </summary>
     public bool TakeHit(HitData hit)
     {
-        if (isInvulnerable || isDead || matchEndLocked) return false;
+        if (isInvulnerable || isDead || matchEndLocked || onRevivalPlatform) return false;
+
+        // Smash dodges: invincible only on their invincible frames.
+        if (!hit.isThrow && IsDodgeIntangible()) return false;
 
         // The same attacker can't land several hits in the same instant (stops
         // double hits from hand + foot hitboxes of one attack).
@@ -615,14 +656,29 @@ public partial class Character : MonoBehaviour
         AttackKnockback kb = hit.knockback ?? groundAttack2;
         float damage = hit.damage * Mathf.Max(0f, kb.damageMultiplier);
 
+        if (hit.attacker != null && hit.attacker != this)
+        {
+            // Smash's stale moves (the same move over and over gets weaker) and
+            // the weaker aerials out of a short hop.
+            if (!hit.isCounter) damage *= hit.attacker.TakeStaleMultiplier(hit.moveId, hit.moveInstance);
+            if (hit.attacker.IsShortHopAerialActive()) damage *= hit.attacker.shortHopAerialDamage;
+        }
+
         lastAttacker = hit.attacker;
         lastHitTime = Time.time;
+
+        // The shield (or a parry) takes the hit.
+        if (!hit.isThrow && TryBlockWithShield(hit, damage)) return true;
 
         queuedAttack = QueuedAttackType.None;
         CancelRangedRelease();
         CancelDashAttack();
         CancelSmashMoves(true);
         CancelLedge();
+        OnDefenseHit();
+        genericJumpSquatEnd = -1f;
+        fastFalling = false;
+        ledgeGrabsSinceLanding = 0;
         ledgeInvincibilityUsed = false;
         landingLagEndTime = -1f;
         isLanding = false;
@@ -642,8 +698,10 @@ public partial class Character : MonoBehaviour
             animator.SetTrigger(PARAM_HURT);
         }
 
-        float knockback = CalculateKnockback(damageReceived, damage, kb, hit.knockbackMultiplier);
-        pendingLaunchVelocity = CalculateLaunchVelocity(knockback, AdjustLaunchAngleForGround(kb.launchAngle), hit.directionX);
+        float knockback = CalculateKnockback(damageReceived, damage, kb, hit.knockbackMultiplier) * GetRageMultiplier(hit.attacker);
+        float launchAngle = AdjustLaunchAngleForGround(kb.launchAngle);
+        pendingLaunchVelocity = CalculateLaunchVelocity(knockback, launchAngle, hit.directionX);
+        pendingVerticalLaunch = launchAngle >= 70f && launchAngle <= 110f;
         hasPendingLaunch = true;
         launchVelocity = Vector3.zero;
         launchAirSteer = 0f;
@@ -656,8 +714,11 @@ public partial class Character : MonoBehaviour
             hit.attacker.BeginHitlag(hitlag);
         }
 
-        float hitstun = Mathf.Min(knockback * hitstunFramesPerKnockback / 60f, maxHitstun);
+        float hitstun = ComputeSmashHitstun(knockback, out pendingLaunchSpeedUp);
         hitstunEndTime = Time.time + hitlag + hitstun;
+        lastHitKnockback = knockback;
+
+        PlayHitEffects(hit, damage, knockback);
 
         if (hitRestoresDoubleJump)
         {
@@ -780,6 +841,13 @@ public partial class Character : MonoBehaviour
             launch = new Vector3(dir.x * cos - dir.y * sin, dir.x * sin + dir.y * cos, 0f) * speed;
         }
 
+        BeginSmashLaunch(ref launch);
+        if (smashPhysics && lastHitKnockback >= 60f && PredictsKO(launch))
+        {
+            bool finalStock = owner != null && owner.lives <= 1;
+            SmashFx.FinishZoom(GetBodyCenter(), finalStock);
+        }
+
         isGrounded = launch.y <= 0.01f && isGrounded;
         airDodgeUsed = false;
         launchVelocity = launch;
@@ -837,6 +905,12 @@ public partial class Character : MonoBehaviour
     public virtual void Dodge()
     {
         if (HandleLedgeActionInput(true)) return;
+        LeaveRevivalPlatform();
+        if (smashPhysics)
+        {
+            SmashDodgePressed();
+            return;
+        }
         if (isDead || animator == null || isAttacking || isDodging || isHurt || isLanding) return;
         if (isHelpless || groundAttackPending || chargingMove != SmashMove.None) return;
 
@@ -1067,6 +1141,8 @@ private IEnumerator HitFlashCoroutine()
         UpdateKnockbackState();
         UpdateAttackState();
         UpdateSmashMoveset();
+        UpdateSmashPhysicsTimers();
+        UpdateDefense();
         UpdateDodgeState();
         UpdateHurtState();
         UpdateLandingState();
@@ -1076,6 +1152,8 @@ private IEnumerator HitFlashCoroutine()
             attackComboIndex = 0;
             specialComboIndex = 0;
         }
+
+        UpdateSmashAnimatorSpeed();
     }
 
     void FixedUpdate()
@@ -1092,9 +1170,22 @@ private IEnumerator HitFlashCoroutine()
             else
             {
                 rb.linearVelocity = Vector3.zero;
+                ApplySdiNudge();
                 KeepOnFightPlane(0f);
                 return;
             }
+        }
+
+        if (UpdateRevivalPhysics())
+        {
+            KeepOnFightPlane(0f);
+            return;
+        }
+
+        if (UpdateGrabbedPhysics())
+        {
+            if (animator != null) animator.SetBool(PARAM_IS_WALKING, false);
+            return;
         }
 
         if (UpdateLedgePhysics())
@@ -1108,6 +1199,8 @@ private IEnumerator HitFlashCoroutine()
         ApplyLaunchDecay();
         ApplyHorizontalMovement();
         ApplyFallGravity();
+        ApplyAirDodgeBurst();
+        EmitLaunchTrail();
 
         if (rb != null)
             rb.MoveRotation(desiredRotation);
@@ -1209,7 +1302,7 @@ private IEnumerator HitFlashCoroutine()
         }
 
         bool slidingOnGround = isGrounded && launchVelocity.y <= 0.01f;
-        float decay = (slidingOnGround ? launchGroundFriction : launchSpeedDecay) * Time.fixedDeltaTime;
+        float decay = (slidingOnGround ? launchGroundFriction : launchSpeedDecay * launchDecayScale) * Time.fixedDeltaTime;
         Vector3 newLaunch = Vector3.MoveTowards(launchVelocity, Vector3.zero, decay);
 
         Vector3 vel = rb.linearVelocity;
@@ -1221,6 +1314,11 @@ private IEnumerator HitFlashCoroutine()
     // Snappier jumps: extra gravity on the way down, and fast fall when holding Down.
     private void ApplyFallGravity()
     {
+        if (smashPhysics)
+        {
+            ApplySmashGravity();
+            return;
+        }
         if (rb == null || isGrounded || isKnockbackControlLocked) return;
 
         Vector3 vel = rb.linearVelocity;
@@ -1355,6 +1453,8 @@ private IEnumerator HitFlashCoroutine()
 
     public void ActivateHitboxByName(string hitboxName)
     {
+        // Grab and throw poses borrow attack clips: their hitboxes stay off.
+        if (suppressAnimationHitboxes) return;
         foreach (var hb in hitboxes)
         {
             if (hb.gameObject.name == hitboxName)
@@ -1423,6 +1523,11 @@ private IEnumerator HitFlashCoroutine()
     {
         if (isDead || matchEndLocked) return;
         isDead = true;
+
+        PlayKOBlast();
+        ResetDefenseState();
+        ResetSmashPhysicsState();
+        ClearRevivalPlatform();
 
         // Tell the match right away (not after the death animation), so it can
         // tell a knockout on the last life from two at the same moment.
@@ -1528,10 +1633,22 @@ private IEnumerator HitFlashCoroutine()
         }
 
         foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = true;
+        ResetDefenseState();
+        ResetSmashPhysicsState();
+        shieldHP = shieldMaxHP;
+        ledgeGrabsSinceLanding = 0;
+
         if (owner != null) owner.SpawnCharacter(this, false);
         if (MusicManager.Instance != null) MusicManager.Instance.PlayCharacterRespawn();
-        StartTimedInvulnerability(respawnInvulnerabilityDuration);
-        StartRespawnBlink(respawnInvulnerabilityDuration);
+        if (revivalPlatform && smashPhysics)
+        {
+            StartRevivalPlatform();
+        }
+        else
+        {
+            StartTimedInvulnerability(respawnInvulnerabilityDuration);
+            StartRespawnBlink(respawnInvulnerabilityDuration);
+        }
     }
 
     // Blinks the fighter while it can't be hit after respawning. It uses
@@ -1588,7 +1705,7 @@ private IEnumerator HitFlashCoroutine()
         if (rb == null) return;
 
         Vector3 vel = rb.linearVelocity;
-        float targetX = moveInput.x * speed;
+        float targetX = moveInput.x * (smashPhysics ? airSpeed : speed);
 
         if (isKnockbackControlLocked)
         {
@@ -1609,9 +1726,17 @@ private IEnumerator HitFlashCoroutine()
             float t = Mathf.InverseLerp(dashAttackStartTime, dashAttackEndTime, Time.time);
             vel.x = dashAttackDirection * dashAttackSpeed * (1f - t);
         }
+        else if (IsHeldInPlaceByDefense())
+        {
+            vel.x = SmashHorizontalSpeed(vel.x);
+        }
         else if (ApplySmashMovesetHorizontal(ref vel, targetX))
         {
             // Smash moveset: standing still during ground moves, less steering when helpless.
+        }
+        else if (smashPhysics)
+        {
+            vel.x = SmashHorizontalSpeed(vel.x);
         }
         else
         {
@@ -1793,6 +1918,7 @@ private IEnumerator HitFlashCoroutine()
     private void UpdateDodgeState()
     {
         if (animator == null || !isDodging) return;
+        if (smashDodge != DodgeKind.None) return; // Smash dodges end on their own timer
 
         AnimatorStateInfo currentState = animator.GetCurrentAnimatorStateInfo(0);
         bool isDodgeAnimActive = currentState.fullPathHash == STATE_GROUND_DODGE
@@ -1930,6 +2056,8 @@ private IEnumerator HitFlashCoroutine()
     {
         StartLandingLag(!isGrounded);
         OnSmashLanded();
+        OnSmashPhysicsLanded();
+        ledgeGrabsSinceLanding = 0;
         isGrounded = true;
         jumpsRemaining = 2;
         airDodgeUsed = false;
@@ -2025,6 +2153,9 @@ private IEnumerator HitFlashCoroutine()
 
         bool wasDead = isDead;
 
+        ResetDefenseState();
+        ResetSmashPhysicsState();
+        ClearRevivalPlatform();
         StopRespawnBlink();
         CancelRangedRelease();
         CancelDashAttack();

@@ -27,6 +27,7 @@ public partial class Character
         ForwardTilt, UpTilt, DownTilt,
         ForwardSmashCharge, ForwardSmash, UpSmashCharge, UpSmash,
         DashAttack,
+        DownSmashCharge, DownSmash,
         NeutralAir, ForwardAir, BackAir, UpAir, DownAir,
         SideSpecial, UpSpecial,
         DownSpecialCharge, DownSpecial
@@ -43,8 +44,8 @@ public partial class Character
     [SerializeField] private float smashChargeBonus = 0.4f;
     [Tooltip("Seconds after Attack is pressed in which a direction pressed late still counts (pressing both nearly together).")]
     [SerializeField] private float attackDirectionBuffer = 0.05f;
-    [Tooltip("Seconds between pressing Jump on the ground and leaving it (Smash's jump squat). Attack or Special pressed in this time does the up move instead of jumping.")]
-    [SerializeField] private float jumpSquatTime = 0.06f;
+    [Tooltip("Seconds between pressing Jump on the ground and leaving it (Smash's jump squat: 3 frames). Let go of Jump in this time for a short hop. Up + Attack or Special pressed in this time does the up move instead of jumping; the Jump key + Attack does a short-hop aerial.")]
+    [SerializeField] private float jumpSquatTime = 0.05f;
     [Tooltip("Left or right must be held this long before Attack becomes the dash attack. Sooner, it is the forward tilt or smash.")]
     [SerializeField] private float runTimeForDashAttack = 0.15f;
     [Tooltip("Seconds after a jab ends in which Attack goes on to the next jab of the combo.")]
@@ -58,7 +59,7 @@ public partial class Character
     [Tooltip("Falling helpless after the up special: how much left/right steering is kept (0 to 1).")]
     [SerializeField] private float helplessDrift = 0.6f;
     [Tooltip("Side special in the air gives this small hop (m/s), once per trip in the air.")]
-    [SerializeField] private float sideSpecialAirHop = 5f;
+    [SerializeField] private float sideSpecialAirHop = 12f;
     [Tooltip("Seconds into the side special when the cape starts sending projectiles back.")]
     [SerializeField] private float reflectStartTime = 0.05f;
     [Tooltip("Seconds into the side special when the cape stops sending projectiles back.")]
@@ -104,6 +105,11 @@ public partial class Character
     [SerializeField] private AttackKnockback forwardSmashKnockback = new AttackKnockback(38f, 28f, 100f, 2.4f);
     [Tooltip("Uncharged headbutt. Charging adds up to Smash Charge Bonus.")]
     [SerializeField] private AttackKnockback upSmashKnockback = new AttackKnockback(88f, 30f, 95f, 2f);
+    [Tooltip("Down smash, front hit (the foot, 10%). Uncharged; charging adds up to Smash Charge Bonus. Low angle like Mario's.")]
+    [SerializeField] private AttackKnockback downSmashFrontKnockback = new AttackKnockback(30f, 25f, 100f, 1f);
+    [Tooltip("Down smash, back hit: damage (%) and knockback. It comes out behind Batman 9 frames after the front one.")]
+    [SerializeField] private float downSmashBackDamage = 12f;
+    [SerializeField] private AttackKnockback downSmashBackKnockback = new AttackKnockback(25f, 30f, 105f, 1f);
     [SerializeField] private AttackKnockback neutralAirKnockback = new AttackKnockback(40f, 12f, 95f, 0.8f);
     [Tooltip("Below 0 degrees sends down: a spike off the stage. On the ground the target bounces up instead.")]
     [SerializeField] private AttackKnockback forwardAirKnockback = new AttackKnockback(-75f, 25f, 80f, 2f);
@@ -164,6 +170,11 @@ public partial class Character
     private float chargeStartTime = -1f;
     private AttackKnockback chargedSmashKnockback;
     private float jumpSquatEndTime = -1f;
+    private bool jumpSquatFromButton = false;
+    private bool aerialAfterJump = false;
+    private AttackKnockback chargedDownSmashBack;
+    private float downSmashBackScale = 1f;
+    private bool downSmashBackDone = false;
     private bool isHelpless = false;
     private bool sideSpecialAirUsed = false;
     private int jabStep = 0;
@@ -251,7 +262,15 @@ public partial class Character
         {
             jumpSquatEndTime = -1f;
             DoJump();
+            if (aerialAfterJump)
+            {
+                // Smash's short-hop aerial shortcut (Jump key + Attack together).
+                aerialAfterJump = false;
+                if (!isGrounded) StartAerial();
+            }
         }
+
+        UpdateDownSmashBackHit();
 
         if (groundAttackPending) ResolveGroundAttack();
 
@@ -300,7 +319,9 @@ public partial class Character
 
         if (isGrounded && jumpSquatTime > 0f && !isAttacking && !isDodging && !isHurt && !isLanding)
         {
-            jumpSquatEndTime = Time.time + jumpSquatTime;
+            jumpSquatEndTime = Time.time + (smashPhysics ? smashJumpSquat : jumpSquatTime);
+            jumpSquatFromButton = lastJumpFromButton;
+            aerialAfterJump = false;
             return true;
         }
 
@@ -316,7 +337,15 @@ public partial class Character
 
         if (jumpSquatEndTime > 0f)
         {
-            // Jump and Attack pressed together on the ground: up tilt / up smash.
+            if (jumpSquatFromButton && smashPhysics)
+            {
+                // Jump key + Attack: short hop with an aerial, like Smash.
+                shortHopMacro = true;
+                aerialAfterJump = true;
+                return;
+            }
+
+            // Up (tap jump) and Attack pressed together on the ground: up tilt / up smash.
             jumpSquatEndTime = -1f;
             StartGroundAttackDecision(true);
             return;
@@ -399,8 +428,18 @@ public partial class Character
                 return;
 
             case HeldDirection.Down:
-                groundAttackPending = false;
-                PlayMove(SmashMove.DownTilt);
+                if (!attackHeld)
+                {
+                    groundAttackPending = false;
+                    PlayMove(SmashMove.DownTilt);
+                }
+                else if (since >= smashHoldTime)
+                {
+                    groundAttackPending = false;
+                    chargingMove = SmashMove.DownSmashCharge;
+                    chargeStartTime = Time.time;
+                    PlayMove(chargingMove, false);
+                }
                 return;
 
             case HeldDirection.Up:
@@ -447,11 +486,19 @@ public partial class Character
         float charge = smashMaxCharge > 0f ? Mathf.Clamp01(heldTime / smashMaxCharge) : 0f;
         float multiplier = 1f + Mathf.Max(0f, smashChargeBonus) * charge;
         bool up = chargingMove == SmashMove.UpSmashCharge;
-        AttackKnockback b = up ? upSmashKnockback : forwardSmashKnockback;
+        bool down = chargingMove == SmashMove.DownSmashCharge;
+        AttackKnockback b = down ? downSmashFrontKnockback : up ? upSmashKnockback : forwardSmashKnockback;
         chargedSmashKnockback = new AttackKnockback(b.launchAngle, b.baseKnockback * multiplier,
             b.knockbackGrowth, b.damageMultiplier * multiplier);
+        if (down)
+        {
+            AttackKnockback back = downSmashBackKnockback;
+            chargedDownSmashBack = new AttackKnockback(back.launchAngle, back.baseKnockback * multiplier, back.knockbackGrowth, 1f);
+            downSmashBackScale = multiplier;
+            downSmashBackDone = false;
+        }
         chargingMove = SmashMove.None;
-        PlayMove(up ? SmashMove.UpSmash : SmashMove.ForwardSmash);
+        PlayMove(down ? SmashMove.DownSmash : up ? SmashMove.UpSmash : SmashMove.ForwardSmash);
     }
 
     private void StartAerial()
@@ -609,7 +656,7 @@ public partial class Character
         queuedAttack = QueuedAttackType.None;
         DeactivateAllHitboxes();
         ClearAllTriggers();
-        if (move != SmashMove.ForwardSmash && move != SmashMove.UpSmash) chargedSmashKnockback = null;
+        if (move != SmashMove.ForwardSmash && move != SmashMove.UpSmash && move != SmashMove.DownSmash) chargedSmashKnockback = null;
 
         BeginMove(move);
         animator.SetBool(PARAM_IS_GROUNDED, isGrounded);
@@ -653,6 +700,8 @@ public partial class Character
             case SmashMove.UpSpecial: return STATE_UP_SPECIAL;
             case SmashMove.DownSpecialCharge: return STATE_DSPECIAL_CHARGE;
             case SmashMove.DownSpecial: return STATE_DOWN_SPECIAL;
+            case SmashMove.DownSmashCharge: return STATE_DTILT;
+            case SmashMove.DownSmash: return STATE_DTILT;
         }
         return 0;
     }
@@ -688,7 +737,7 @@ public partial class Character
         if (hash == STATE_DASH_ATTACK) return dashAttackKnockback;
         if (hash == STATE_FTILT) return forwardTiltKnockback;
         if (hash == STATE_UTILT) return upTiltKnockback;
-        if (hash == STATE_DTILT) return downTiltKnockback;
+        if (hash == STATE_DTILT) return currentMove == SmashMove.DownSmash ? (chargedSmashKnockback ?? downSmashFrontKnockback) : downTiltKnockback;
         if (hash == STATE_FSMASH) return chargedSmashKnockback ?? forwardSmashKnockback;
         if (hash == STATE_USMASH) return chargedSmashKnockback ?? upSmashKnockback;
         if (hash == STATE_NAIR) return neutralAirKnockback;
@@ -793,12 +842,62 @@ public partial class Character
         pendingDirection = HeldDirection.None;
         chargingMove = SmashMove.None;
         jumpSquatEndTime = -1f;
+        aerialAfterJump = false;
         if (clearHelpless)
         {
             isHelpless = false;
             currentMove = SmashMove.None;
             chargedSmashKnockback = null;
             jabStep = 0;
+        }
+    }
+
+    // ---- Down smash ----
+
+    // While charging, the down smash holds its wind-up pose.
+    private float GetDownSmashChargeSpeed()
+    {
+        if (animator == null) return 1f;
+        AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);
+        if (info.fullPathHash != STATE_DTILT) return 1f;
+        return info.normalizedTime >= 0.12f ? 0f : 1f;
+    }
+
+    // The down smash's second hit, behind Batman (Mario's comes 9 frames after the front one).
+    private void UpdateDownSmashBackHit()
+    {
+        if (currentMove != SmashMove.DownSmash || !isAttacking || downSmashBackDone) return;
+        if ((Time.time - currentMoveStartTime) * 60f < 12f) return;
+        downSmashBackDone = true;
+        if (bodyCollider == null) return;
+
+        int back = -FacingDirection;
+        Bounds me = bodyCollider.bounds;
+        float near = me.center.x;
+        float far = me.center.x + back * (me.extents.x + 1.4f);
+        float minX = Mathf.Min(near, far), maxX = Mathf.Max(near, far);
+        Vector3 sweep = new Vector3(me.center.x + back * (me.extents.x + 0.6f), me.min.y + 0.4f, me.center.z);
+        SmashFx.HitSpark(sweep, 3f, 0f, new Color(0.25f, 0.25f, 0.3f));
+
+        foreach (Character other in activeCharacters)
+        {
+            if (other == null || other == this || other.isDead || other.bodyCollider == null) continue;
+            Bounds b = other.bodyCollider.bounds;
+            if (b.max.x < minX || b.min.x > maxX) continue;
+            if (b.min.y > me.min.y + 1.2f || b.max.y < me.min.y) continue;
+            other.TakeHit(new HitData
+            {
+                damage = downSmashBackDamage * downSmashBackScale,
+                attacker = this,
+                directionX = back,
+                knockback = chargedDownSmashBack ?? downSmashBackKnockback,
+                knockbackMultiplier = 1f,
+                attackerFreezes = true,
+                moveId = StaleMoveIds.DownSmashBack,
+                moveInstance = CurrentMoveInstance,
+                hasHitPoint = true,
+                hitPoint = new Vector3((b.center.x + sweep.x) * 0.5f, sweep.y, b.center.z)
+            });
         }
     }
 }

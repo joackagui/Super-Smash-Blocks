@@ -106,7 +106,11 @@ public class Batarang : MonoBehaviour
                 directionX = directionX,
                 knockback = owner != null ? owner.GetProjectileKnockback() : null,
                 knockbackMultiplier = 1f,
-                attackerFreezes = false
+                attackerFreezes = false,
+                moveId = StaleMoveIds.Projectile,
+                moveInstance = GetInstanceID(),
+                hasHitPoint = true,
+                hitPoint = transform.position
             };
             if (!character.TakeHit(hit))
             {

@@ -39,7 +39,7 @@ public partial class Character
     [Tooltip("Seconds after grabbing before a direction, Jump, Attack or Dodge does anything.")]
     [SerializeField] private float ledgeActionDelay = 0.15f;
     [Tooltip("Longest a fighter can hang (seconds) before letting go by itself.")]
-    [SerializeField] private float ledgeMaxHangTime = 5f;
+    [SerializeField] private float ledgeMaxHangTime = 6.5f;
     [Tooltip("Invincibility (seconds) on the first grab after touching the ground or being hit. Grabbing again before that gives none, like Smash.")]
     [SerializeField] private float ledgeInvincibleTime = 0.6f;
     [Tooltip("Seconds after letting go before the same fighter can grab an edge again.")]
@@ -142,6 +142,10 @@ public partial class Character
     private float lastDownTapTime = -999f;
     private float platformDropRequestTime = -999f;
     private bool jumpRiseActive = false;
+    // Smash ledge rules: grabs since the last landing (or hit), and when the ledge's own
+    // invincibility ends (letting go ends it at once).
+    private int ledgeGrabsSinceLanding = 0;
+    private float ledgeIntangibleUntil = -1f;
 
     // Where the hands are while hanging, measured from the hang animation:
     // height above the fighter's origin and distance in front of it.
@@ -206,8 +210,11 @@ public partial class Character
         if (!wasAirborne) return;
 
         float lag = 0f;
-        if (isHelpless) lag = helplessLandingLag;
-        else if (smashMovesetReady && isAttacking && IsAerial(currentMove)) lag = aerialLandingLag;
+        float airDodgeLag = TakeAirDodgeLandingLag();
+        if (airDodgeLag >= 0f) lag = airDodgeLag;
+        else if (isHelpless) lag = helplessLandingLag;
+        else if (smashMovesetReady && isAttacking && IsAerial(currentMove)) lag = GetAerialLandingLag(currentMove, Time.time - currentMoveStartTime);
+        else if (smashPhysics && !isKnockbackControlLocked && !isAttacking) lag = emptyLandingLag;
 
         landingLagEndTime = lag > 0f ? Time.time + lag : -1f;
         isLanding = lag > 0f;
@@ -273,6 +280,7 @@ public partial class Character
     // Only for jumps: knockback and the up special keep normal gravity.
     private void ApplyJumpRiseGravity(ref Vector3 vel)
     {
+        if (smashPhysics) { jumpRiseActive = false; return; }
         if (!jumpRiseActive) return;
         bool upSpecial = smashMovesetReady && currentMove == SmashMove.UpSpecial && isAttacking;
         if (vel.y <= 0f || isGrounded || isHelpless || upSpecial)
@@ -466,8 +474,12 @@ public partial class Character
     private bool CanGrabLedgeNow()
     {
         if (!ledgeGrabEnabled || isDead || matchEndLocked || isGrounded || bodyCollider == null) return false;
-        if (isHangingOnLedge || isClimbingLedge || isInHitlag || isKnockbackControlLocked || isDodging) return false;
+        if (isHangingOnLedge || isClimbingLedge || isInHitlag || isKnockbackControlLocked) return false;
+        if (isDodging && !CanGrabLedgeDuringAirDodge()) return false;
+        if (grabbedBy != null || onRevivalPlatform) return false;
         if (Time.time < nextLedgeGrabTime) return false;
+        // Smash: six grabs without landing or being hit, then the ledge stops catching.
+        if (smashPhysics && ledgeGrabsSinceLanding >= 6) return false;
         if (moveInput.y < -0.5f) return false; // holding Down lets the fighter fall past
 
         bool upSpecial = smashMovesetReady && currentMove == SmashMove.UpSpecial && isAttacking;
@@ -493,17 +505,25 @@ public partial class Character
             Ledge ledge = stageLedges[i];
             if (ledge.owner == null) continue;
 
+            // Smash: a ledge behind the fighter is grabbed with 40% less reach.
+            float reach = smashPhysics && FacingDirection == ledge.side ? 0.6f : 1f;
+
             // Beside the edge (or just under it), on the outside.
             float outward = (b.center.x - ledge.point.x) * ledge.side;
             if (outward < -halfWidth * 0.5f) continue;
-            if (outward > halfWidth + ledgeGrabReachX) continue;
+            if (outward > halfWidth + ledgeGrabReachX * reach) continue;
 
             // Feet below the top, and the edge near the head.
             if (b.min.y > ledge.point.y - 0.1f) continue;
             float headToLedge = ledge.point.y - b.max.y; // > 0 = edge above the head
-            if (headToLedge > ledgeGrabReachAbove || headToLedge < -ledgeGrabReachBelow) continue;
+            if (headToLedge > ledgeGrabReachAbove * reach || headToLedge < -ledgeGrabReachBelow * reach) continue;
 
-            if (IsLedgeTaken(ledge)) continue;
+            if (IsLedgeTaken(ledge))
+            {
+                if (!smashPhysics) continue;
+                // Smash's ledge trump: grabbing a held ledge knocks the one hanging there off.
+                TrumpLedgeHolder(ledge);
+            }
 
             GrabLedge(ledge);
             return;
@@ -512,8 +532,10 @@ public partial class Character
 
     private void GrabLedge(Ledge ledge)
     {
-        // Grabbing ends whatever was going on in the air (the up special, falling helpless).
+        // Grabbing ends whatever was going on in the air (the up special, falling helpless, an air dodge).
         CancelSmashMoves(true);
+        if (smashDodge != DodgeKind.None) EndSmashDodge();
+        fastFalling = false;
         isAttacking = false;
         queuedAttack = QueuedAttackType.None;
         DeactivateAllHitboxes();
@@ -541,10 +563,17 @@ public partial class Character
         rb.useGravity = false;
         rb.linearVelocity = Vector3.zero;
 
+        ledgeGrabsSinceLanding++;
+
         if (!ledgeInvincibilityUsed)
         {
             ledgeInvincibilityUsed = true;
-            if (!isInvulnerable) StartTimedInvulnerability(ledgeInvincibleTime);
+            float time = smashPhysics ? GetSmashLedgeIntangibility() : ledgeInvincibleTime;
+            if (!isInvulnerable)
+            {
+                StartTimedInvulnerability(time);
+                ledgeIntangibleUntil = Time.time + time;
+            }
         }
 
         PlayLedgeAnimation(true);
@@ -610,6 +639,7 @@ public partial class Character
     {
         if (ledgeBarsEnabled) EnsureLedgeBars();
         UpdateLedgeGrip();
+        UpdateHitlagShake();
     }
 
     private void UpdateLedgeGrip()
@@ -825,6 +855,7 @@ public partial class Character
         isHangingOnLedge = false;
         nextLedgeGrabTime = Time.time + ledgeRegrabDelay;
         if (keepDoubleJump) jumpsRemaining = 1;
+        EndLedgeIntangibility();
         if (rb != null && !isDead)
         {
             rb.useGravity = true;
@@ -870,7 +901,9 @@ public partial class Character
             animator.CrossFadeInFixedTime(STATE_JUMP1, 0.05f, 0, 0f);
 
         float mass = rb.mass > 0f ? rb.mass : 1f;
-        float up = jumpForce / mass * ledgeJumpMultiplier;
+        float up = smashPhysics ? JumpVelocity(fullHopHeight) * ledgeJumpMultiplier : jumpForce / mass * ledgeJumpMultiplier;
+        fastFalling = false;
+        EndLedgeIntangibility();
         rb.linearVelocity = new Vector3(-hangLedge.side * 1.5f, up, 0f);
         jumpRiseActive = true;
         return true;
@@ -905,8 +938,18 @@ public partial class Character
         climbMiddle = new Vector3(rb.position.x, topY, fixedZPosition);
         climbEnd = new Vector3(hangLedge.point.x - hangLedge.side * inward, topY, fixedZPosition);
 
-        // Climbing up is safe, like Smash's getup.
-        StartTimedInvulnerability(climbDuration);
+        // Climbing up is safe, like Smash's getup, but less so after regrabbing
+        // without landing: 0.8x on the 2nd grab, 0.5x on the 3rd, none after.
+        float getupSafe = 1f;
+        if (smashPhysics)
+        {
+            if (ledgeGrabsSinceLanding == 2) getupSafe = 0.8f;
+            else if (ledgeGrabsSinceLanding == 3) getupSafe = 0.5f;
+            else if (ledgeGrabsSinceLanding > 3) getupSafe = 0f;
+        }
+        ledgeIntangibleUntil = -1f;
+        if (getupSafe > 0f) StartTimedInvulnerability(climbDuration * getupSafe);
+        else { CancelTimedInvulnerability(); isInvulnerable = false; }
         PlayLedgeAnimation(false);
     }
 
@@ -951,5 +994,54 @@ public partial class Character
             if (smashMovesetReady) PlayMove(SmashMove.ForwardTilt);
             else ExecuteAttack1();
         }
+    }
+
+    // ---- Smash ledge rules ----
+
+    // Smash Ultimate: 60 x (airtime / 300) + 44 - (percent / 120 x 44) frames, plus the
+    // 19-frame grab, between 23 and 123 frames. Long recoveries earn more, high damage less.
+    private float GetSmashLedgeIntangibility()
+    {
+        float airFrames = Mathf.Min(300f, Mathf.Max(0f, Time.time - lastGroundedTime) * 60f);
+        float percent = Mathf.Min(120f, damageReceived);
+        float frames = 60f * (airFrames / 300f) + 44f - percent / 120f * 44f + 19f;
+        return Mathf.Clamp(frames, 23f, 123f) / 60f;
+    }
+
+    private void EndLedgeIntangibility()
+    {
+        if (ledgeIntangibleUntil > 0f && Time.time < ledgeIntangibleUntil)
+        {
+            CancelTimedInvulnerability();
+            isInvulnerable = false;
+        }
+        ledgeIntangibleUntil = -1f;
+    }
+
+    private void TrumpLedgeHolder(Ledge ledge)
+    {
+        foreach (Character other in activeCharacters)
+        {
+            if (other == null || other == this || !other.isHangingOnLedge) continue;
+            if (other.hangLedge.owner != ledge.owner || other.hangLedge.side != ledge.side) continue;
+            other.GetLedgeTrumped();
+        }
+    }
+
+    // Knocked off the ledge by someone grabbing it: pushed out and falling, with the double jump.
+    private void GetLedgeTrumped()
+    {
+        if (!isHangingOnLedge) return;
+        isHangingOnLedge = false;
+        nextLedgeGrabTime = Time.time + 0.6f;
+        jumpsRemaining = 1;
+        EndLedgeIntangibility();
+        if (rb != null && !isDead)
+        {
+            rb.useGravity = true;
+            rb.linearVelocity = new Vector3(hangLedge.side * 5f, 4f, 0f);
+        }
+        if (animator != null && !isDead && animator.HasState(0, STATE_MID_AIR))
+            animator.CrossFadeInFixedTime(STATE_MID_AIR, 0.08f, 0, 0f);
     }
 }

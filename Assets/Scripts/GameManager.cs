@@ -718,6 +718,9 @@ public class GameManager : MonoBehaviour
         finalKnockoutRoutine = null;
         winnerLocked = true;
 
+        // Smash's "GAME!" call on the match-ending KO.
+        ShowBanner("GAME!", new Color(1f, 0.95f, 0.75f, 1f), 1.6f, 130f);
+
         PauseMenuManager.SetPauseDisabled(true);
         SetFightInputState(false);
 
@@ -754,7 +757,12 @@ public class GameManager : MonoBehaviour
 
     private void ShowSuddenDeathBanner()
     {
-        GameObject canvasObject = new GameObject("SuddenDeathBanner");
+        ShowBanner("SUDDEN DEATH!", new Color(1f, 0.25f, 0.2f, 1f), suddenDeathBannerDuration, 96f);
+    }
+
+    private void ShowBanner(string message, Color color, float duration, float size)
+    {
+        GameObject canvasObject = new GameObject("Banner");
         Canvas canvas = canvasObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 500;
@@ -762,11 +770,13 @@ public class GameManager : MonoBehaviour
         GameObject textObject = new GameObject("Text");
         textObject.transform.SetParent(canvasObject.transform, false);
         TextMeshProUGUI text = textObject.AddComponent<TextMeshProUGUI>();
-        text.text = "SUDDEN DEATH!";
-        text.fontSize = 96;
-        text.fontStyle = FontStyles.Bold;
+        text.text = message;
+        text.fontSize = size;
+        text.fontStyle = FontStyles.Bold | FontStyles.Italic;
         text.alignment = TextAlignmentOptions.Center;
-        text.color = new Color(1f, 0.25f, 0.2f, 1f);
+        text.color = color;
+        text.outlineWidth = 0.2f;
+        text.outlineColor = new Color32(20, 20, 30, 255);
 
         RectTransform rect = text.rectTransform;
         rect.anchorMin = Vector2.zero;
@@ -775,7 +785,7 @@ public class GameManager : MonoBehaviour
         rect.offsetMax = Vector2.zero;
 
         MusicManager.Instance?.PlayMenuSelect();
-        Destroy(canvasObject, suddenDeathBannerDuration);
+        Destroy(canvasObject, duration);
     }
 
     public void Victory(Player defeatedPlayer)

@@ -26,7 +26,9 @@ public class Player : MonoBehaviour
     private InputAction rightAction;
     private InputAction upAction;
     private InputAction downAction;
-    private InputAction jumpAction;
+    private InputAction jumpAction;      // the Jump key (Smash's jump button)
+    private InputAction tapJumpAction;   // Up also jumps (Smash's tap jump)
+    private InputAction grabAction;
     private InputAction attack1Action;
     private InputAction attack2Action;
     private InputAction dodgeAction;
@@ -38,6 +40,9 @@ public class Player : MonoBehaviour
 
     private UIManager uiManager;
     private int shownDamage = -1;
+    private float damageShakeUntil = -1f;
+    private Vector2 damageTextBasePosition;
+    private bool damageTextBaseKnown = false;
 
     public GameObject GetSpawnPoint()
     {
@@ -297,6 +302,19 @@ public class Player : MonoBehaviour
 
         Vector2 move = ReadMovement();
         character.Move(move);
+
+        // Held buttons: Jump (let go during the jump squat for a short hop) and Shield.
+        bool jumpHeld = (jumpAction != null && jumpAction.IsPressed()) || (tapJumpAction != null && tapJumpAction.IsPressed());
+        character.SetJumpHeld(jumpHeld);
+        character.SetShieldHeld(dodgeAction != null && dodgeAction.IsPressed());
+
+        // Any button mashes out of a grab or a shield-break daze.
+        if ((attack1Action != null && attack1Action.triggered) || (attack2Action != null && attack2Action.triggered)
+            || (jumpAction != null && jumpAction.triggered) || (dodgeAction != null && dodgeAction.triggered)
+            || (grabAction != null && grabAction.triggered) || (tapJumpAction != null && tapJumpAction.triggered))
+        {
+            character.MashInput();
+        }
         // Held Attack charges a smash attack (fighters with the Smash moveset).
         character.SetAttackHeld(attack1Action != null && attack1Action.IsPressed());
         // Held Special charges Batman's down special (sonic blaster).
@@ -308,6 +326,10 @@ public class Player : MonoBehaviour
         }
 
         if (jumpAction != null && jumpAction.triggered)
+        {
+            character.JumpButton();
+        }
+        else if (tapJumpAction != null && tapJumpAction.triggered)
         {
             character.Jump();
         }
@@ -325,6 +347,11 @@ public class Player : MonoBehaviour
         if (dodgeAction != null && dodgeAction.triggered)
         {
             character.Dodge();
+        }
+
+        if (grabAction != null && grabAction.triggered)
+        {
+            character.Grab();
         }
     }
 
@@ -355,7 +382,9 @@ public class Player : MonoBehaviour
         rightAction = map.FindAction("Right", false);
         upAction = map.FindAction("Up", false);
         downAction = map.FindAction("Down", false);
-        jumpAction = map.FindAction("Jump", false) ?? map.FindAction("Up", false);
+        jumpAction = map.FindAction("Jump", false);
+        tapJumpAction = upAction;
+        grabAction = map.FindAction("Grab", false);
         attack1Action = map.FindAction("Action1", false);
         attack2Action = map.FindAction("Action2", false);
         dodgeAction = map.FindAction("Dodge", false);
@@ -397,6 +426,7 @@ public class Player : MonoBehaviour
         SetActionState(upAction, enable);
         SetActionState(downAction, enable);
         SetActionState(jumpAction, enable);
+        SetActionState(grabAction, enable);
         SetActionState(attack1Action, enable);
         SetActionState(attack2Action, enable);
         SetActionState(dodgeAction, enable);
@@ -456,13 +486,52 @@ public class Player : MonoBehaviour
 
         // Only rebuild the text when the number changes, not every frame.
         int damage = character != null ? Mathf.RoundToInt(character.GetDamageReceived()) : 0;
+        UpdateDamageShake();
         if (damage == shownDamage)
         {
             return;
         }
 
+        // Like Smash: the number shakes when it goes up, and turns from white to deep red.
+        if (damage > shownDamage && shownDamage >= 0) damageShakeUntil = Time.unscaledTime + 0.3f;
         shownDamage = damage;
         damageText.text = damage + "%";
+        damageText.color = DamageColor(damage);
+    }
+
+    private static Color DamageColor(float percent)
+    {
+        Color[] steps =
+        {
+            Color.white,
+            new Color(1f, 0.92f, 0.45f),
+            new Color(1f, 0.6f, 0.15f),
+            new Color(0.95f, 0.2f, 0.1f),
+            new Color(0.55f, 0.04f, 0.04f)
+        };
+        float t = Mathf.Clamp(percent / 50f, 0f, steps.Length - 1);
+        int i = Mathf.Min(steps.Length - 2, Mathf.FloorToInt(t));
+        return Color.Lerp(steps[i], steps[i + 1], t - i);
+    }
+
+    private void UpdateDamageShake()
+    {
+        RectTransform rect = damageText.rectTransform;
+        if (!damageTextBaseKnown)
+        {
+            damageTextBasePosition = rect.anchoredPosition;
+            damageTextBaseKnown = true;
+        }
+
+        if (Time.unscaledTime < damageShakeUntil)
+        {
+            float k = (damageShakeUntil - Time.unscaledTime) / 0.3f;
+            rect.anchoredPosition = damageTextBasePosition + Random.insideUnitCircle * 8f * k;
+        }
+        else
+        {
+            rect.anchoredPosition = damageTextBasePosition;
+        }
     }
 
     public void SetDamageTextVisible(bool visible)

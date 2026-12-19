@@ -263,7 +263,11 @@ public class Projectile : MonoBehaviour
             knockback = settings.knockback,
             knockbackMultiplier = 1f,
             attackerFreezes = false,
-            isProjectile = true
+            isProjectile = true,
+            moveId = StaleMoveIds.Projectile,
+            moveInstance = GetInstanceID(),
+            hasHitPoint = true,
+            hitPoint = transform.position
         };
         return target.TakeHit(hit);
     }

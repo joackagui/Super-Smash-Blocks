@@ -157,7 +157,11 @@ public class Hitbox : MonoBehaviour
             knockback = attackKnockback,
             knockbackMultiplier = knockbackMultiplier,
             attackerFreezes = true,
-            isMultiHit = ownerCharacter.IsMultiHitMoveActive
+            isMultiHit = ownerCharacter.IsMultiHitMoveActive,
+            moveId = ownerCharacter.CurrentMoveId,
+            moveInstance = ownerCharacter.CurrentMoveInstance,
+            hasHitPoint = true,
+            hitPoint = other.ClosestPoint(transform.position)
         };
 
         if (target.TakeHit(hit))

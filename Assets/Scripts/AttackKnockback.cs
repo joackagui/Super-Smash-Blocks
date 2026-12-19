@@ -38,4 +38,9 @@ public struct HitData
     public bool isMultiHit;           // one hit of a move that hits several times (shorter wait between hits)
     public bool isProjectile;         // thrown or shot, not a punch or kick
     public bool isCounter;            // Batman's cape hitting back; it can't be countered again
+    public bool isThrow;              // a throw from a grab: it can't be shielded or dodged
+    public int moveId;                // which move it was, for Smash's stale-move queue (0 = not counted)
+    public float moveInstance;        // which use of the move (several hits of one use count once)
+    public bool hasHitPoint;          // hitPoint is set: where the hit spark goes
+    public Vector3 hitPoint;
 }
