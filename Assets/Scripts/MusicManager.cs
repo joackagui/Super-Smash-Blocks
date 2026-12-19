@@ -26,6 +26,12 @@ public class MusicManager : MonoBehaviour
     public float jokerVictoryThemeStart = 50f;
     public float redHoodVictoryThemeStart = 15f;
 
+    [Header("Main Menu Music")]
+    [Tooltip("Where the main menu song starts, in seconds, skipping its quiet intro. It also loops back here instead of 0:00. Set to 0 to start from the beginning.")]
+    public float mainMenuMusicStart = 20f;
+    [Tooltip("How much louder the main menu song plays than the other music (1 = same as Music Volume). Capped at full volume.")]
+    [Range(0f, 3f)] public float mainMenuMusicVolumeScale = 1.5f;
+
     [Header("SFX Clips")]
     public AudioClip menuMoveClip;
     public AudioClip menuSelectClip;
@@ -41,7 +47,8 @@ public class MusicManager : MonoBehaviour
     private AudioSource musicSource;
     private AudioSource sfxSource;
     private AudioSource victorySource;
-    private Coroutine victoryThemeRoutine;
+    private Coroutine delayedStartRoutine;
+    private float lastMusicTime;
 
     private void Awake()
     {
@@ -77,9 +84,41 @@ public class MusicManager : MonoBehaviour
 
     private void Update()
     {
-        musicSource.volume = musicVolume;
+        musicSource.volume = GetMusicVolume(musicSource.clip);
         sfxSource.volume = sfxVolume;
         victorySource.volume = musicVolume;
+
+        LoopMainMenuMusicFromStart();
+    }
+
+    // The main menu song plays a little louder than the rest of the music.
+    private float GetMusicVolume(AudioClip clip)
+    {
+        if (clip != null && clip == mainMenuMusic)
+        {
+            return Mathf.Clamp01(musicVolume * mainMenuMusicVolumeScale);
+        }
+        return musicVolume;
+    }
+
+    // When the main menu song reaches its end and wraps to 0:00, jump past
+    // the intro again so it keeps looping from its start time.
+    private void LoopMainMenuMusicFromStart()
+    {
+        if (musicSource.clip == null || musicSource.clip != mainMenuMusic || !musicSource.isPlaying)
+        {
+            lastMusicTime = 0f;
+            return;
+        }
+
+        float time = musicSource.time;
+        bool wrapped = time + 1f < lastMusicTime;
+        if (wrapped && mainMenuMusicStart > 0f && mainMenuMusicStart < musicSource.clip.length && time < mainMenuMusicStart)
+        {
+            musicSource.time = mainMenuMusicStart;
+            time = mainMenuMusicStart;
+        }
+        lastMusicTime = time;
     }
 
     private AudioClip GetVictoryClip()
@@ -149,7 +188,7 @@ public class MusicManager : MonoBehaviour
         AudioClip clip  = GetVictoryClip();
         AudioClip theme = GetVictoryTheme();
 
-        StopVictoryThemeRoutine();
+        StopDelayedStartRoutine();
         musicSource.Stop();
 
         if (clip != null)
@@ -162,11 +201,11 @@ public class MusicManager : MonoBehaviour
 
         if (theme != null)
         {
-            victoryThemeRoutine = StartCoroutine(PlayThemeFrom(theme, GetVictoryThemeStart()));
+            delayedStartRoutine = StartCoroutine(PlayClipFrom(theme, GetVictoryThemeStart(), true));
         }
     }
 
-    private IEnumerator PlayThemeFrom(AudioClip theme, float startTime)
+    private IEnumerator PlayClipFrom(AudioClip theme, float startTime, bool loop)
     {
         // The themes don't preload, and the start time can only be set once the
         // audio data is in memory.
@@ -182,36 +221,46 @@ public class MusicManager : MonoBehaviour
             yield return null;
         }
 
-        musicSource.loop   = true;
+        musicSource.loop   = loop;
         musicSource.clip   = theme;
-        musicSource.volume = musicVolume;
+        musicSource.volume = GetMusicVolume(theme);
         musicSource.Play();
 
         if (startTime > 0f && startTime < theme.length)
         {
             musicSource.time = startTime;
         }
+        lastMusicTime = musicSource.time;
 
-        victoryThemeRoutine = null;
+        delayedStartRoutine = null;
     }
 
-    private void StopVictoryThemeRoutine()
+    private void StopDelayedStartRoutine()
     {
-        if (victoryThemeRoutine != null)
+        if (delayedStartRoutine != null)
         {
-            StopCoroutine(victoryThemeRoutine);
-            victoryThemeRoutine = null;
+            StopCoroutine(delayedStartRoutine);
+            delayedStartRoutine = null;
         }
     }
 
     public void PlayMusic(AudioClip clip, bool loop = true)
     {
         if (clip == null) return;
-        StopVictoryThemeRoutine();
+        StopDelayedStartRoutine();
         if (musicSource.clip == clip && musicSource.isPlaying) return;
+
+        // The main menu song skips its intro, which needs its audio loaded first.
+        if (clip == mainMenuMusic && mainMenuMusicStart > 0f)
+        {
+            musicSource.Stop();
+            delayedStartRoutine = StartCoroutine(PlayClipFrom(clip, mainMenuMusicStart, loop));
+            return;
+        }
+
         musicSource.loop = loop;
         musicSource.clip = clip;
-        musicSource.volume = musicVolume;
+        musicSource.volume = GetMusicVolume(clip);
         musicSource.Play();
     }
 
