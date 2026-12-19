@@ -168,7 +168,9 @@ MonoBehaviour:
   navMeshSampleRadius: 12
   rotationSpeed: 90
   pickupEffect: {fileID: 0}
+  heartSound: {fileID: 8300000, guid: a7c0ed923fc12463daaea869efe4c32f, type: 3}
   pickupSound: {fileID: 0}
+  soundVolume: 1
   panicDistance: 3
   panicSpeedMultiplier: 2
   hoverAmplitude: 0.25
