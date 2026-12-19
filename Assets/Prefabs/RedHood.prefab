@@ -490,7 +490,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RedHood
   speed: 7
-  jumpForce: 8
+  jumpForce: 16
   faceRightYRotation: 90
   faceLeftYRotation: -90
   dodgeInvulnerabilityFallbackDuration: 0.5

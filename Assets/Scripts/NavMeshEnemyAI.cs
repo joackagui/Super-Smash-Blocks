@@ -366,15 +366,16 @@ public class NavMeshEnemyAI : MonoBehaviour
 
         moveX = StopAtLedge(moveX);
 
-        // Standing on a floating platform with the target well below: hold
-        // down to drop through it, like a player would.
+        // Standing on a floating platform with the target well below: drop
+        // through it, like a player tapping Down twice.
         bool dropThrough =
             !retreating &&
             character.IsStandingOnFloatingPlatform &&
             targetFeetY < myFeetY - platformDropHeight &&
             Mathf.Abs(deltaX) < platformDropMaxDistance;
 
-        character.Move(new Vector2(moveX, dropThrough ? -1f : 0f));
+        character.Move(new Vector2(moveX, 0f));
+        if (dropThrough) character.DropThroughPlatform();
 
         if (!retreating && !escapingHead && ShouldJumpTowardsTarget(currentTargetPosition, targetFeetY - myFeetY, returningToPlatform) && Time.time >= nextJumpTime)
         {

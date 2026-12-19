@@ -35,7 +35,7 @@ public class CameraController : MonoBehaviour
     [Tooltip("Fighters are clamped to this area before framing, so a fighter flying toward the blast zone doesn't drag the camera with it. x = min X, y = max X.")]
     [SerializeField] private Vector2 framingAreaX = new Vector2(-24f, 24f);
     [Tooltip("x = min Y, y = max Y.")]
-    [SerializeField] private Vector2 framingAreaY = new Vector2(-5f, 19f);
+    [SerializeField] private Vector2 framingAreaY = new Vector2(-5f, 24f);
 
     [Header("Zoom (camera distance)")]
     [Tooltip("Closest the camera gets to the stage plane.")]
@@ -57,7 +57,7 @@ public class CameraController : MonoBehaviour
     [Tooltip("The camera never shows anything outside this rectangle (unless it's smaller than the view). x = min X, y = max X.")]
     [SerializeField] private Vector2 cameraBoundsX = new Vector2(-32f, 32f);
     [Tooltip("x = min Y, y = max Y.")]
-    [SerializeField] private Vector2 cameraBoundsY = new Vector2(-8f, 24f);
+    [SerializeField] private Vector2 cameraBoundsY = new Vector2(-8f, 30f);
 
     [Header("Cinematics")]
     [Tooltip("Field of view for the intro shots. 0 = use the value set on the Camera in the scene.")]
