@@ -12,9 +12,10 @@ using UnityEngine;
 //   Special: neutral = batarang, side = cape (sends projectiles back and hurts
 //           whoever hits Batman while it is out), up = rising uppercut that
 //           leaves him falling helpless until he lands, down = sonic blaster:
-//           hold Special to charge it (up to 1.2 s), let go to fire a sound wave
-//           that pushes fighters in front away without hurting them (Batman's
-//           take on Mario's F.L.U.D.D.). It works on the ground and in the air.
+//           hold Special to charge it (a ring in front of him grows, up to 1.2 s),
+//           let go to fire a sound wave ")))" that flies forward and blows away
+//           anyone it touches (Batman's take on Mario's F.L.U.D.D.). It works on
+//           the ground and in the air.
 // The moves are animator states played straight from code (CrossFade), so the
 // shared Fighter controller needs no new triggers.
 public partial class Character
@@ -72,18 +73,22 @@ public partial class Character
     [SerializeField] private AttackKnockback capeCounter = new AttackKnockback(45f, 20f, 40f);
     [Tooltip("Down special: longest the sonic blaster can charge, in seconds. It fires by itself after this.")]
     [SerializeField] private float sonicMaxCharge = 1.2f;
-    [Tooltip("Down special: damage (%) of the sound wave. 0 = it only pushes, like Mario's water.")]
-    [SerializeField] private float sonicDamage = 0f;
+    [Tooltip("Down special: damage (%) of the sound wave.")]
+    [SerializeField] private float sonicDamage = 3f;
     [Tooltip("Down special: launch angle of the push, in degrees above horizontal.")]
-    [SerializeField] private float sonicLaunchAngle = 15f;
+    [SerializeField] private float sonicLaunchAngle = 20f;
     [Tooltip("Down special: how hard an uncharged wave pushes (Smash base knockback).")]
-    [SerializeField] private float sonicMinPush = 25f;
+    [SerializeField] private float sonicMinPush = 35f;
     [Tooltip("Down special: how hard a fully charged wave pushes (Smash base knockback).")]
-    [SerializeField] private float sonicMaxPush = 60f;
-    [Tooltip("Down special: how far in front of Batman the wave reaches, uncharged and fully charged (m).")]
-    [SerializeField] private Vector2 sonicRange = new Vector2(2f, 3.5f);
-    [Tooltip("Down special: color of the sound wave flash.")]
-    [SerializeField] private Color sonicColor = new Color(0.6f, 0.9f, 1f, 0.6f);
+    [SerializeField] private float sonicMaxPush = 75f;
+    [Tooltip("Down special: how far the wave flies, uncharged and fully charged (m).")]
+    [SerializeField] private Vector2 sonicRange = new Vector2(3f, 7f);
+    [Tooltip("Down special: how fast the wave flies (m/s).")]
+    [SerializeField] private float sonicSpeed = 14f;
+    [Tooltip("Down special: size of the wave when it leaves and when it ends (m).")]
+    [SerializeField] private Vector2 sonicSize = new Vector2(0.7f, 1.6f);
+    [Tooltip("Down special: color of the sound wave and the charging ring.")]
+    [SerializeField] private Color sonicColor = new Color(0.55f, 0.9f, 1f, 0.9f);
     [Tooltip("Minimum seconds between two hits of a multi-hit move (down air, up special) on the same fighter.")]
     [SerializeField] private float multiHitRehitDelay = 0.05f;
 
@@ -150,6 +155,7 @@ public partial class Character
     private bool attackHeld = false;
     private bool specialHeld = false;
     private float sonicCharge = 0f;
+    private SonicChargeRing sonicChargeRing;
     private bool groundAttackPending = false;
     private bool pendingForceUp = false;
     private float groundAttackPressTime = -1f;
@@ -232,6 +238,8 @@ public partial class Character
     private void UpdateSmashMoveset()
     {
         if (!smashMovesetReady) return;
+
+        UpdateSonicChargeRing();
 
         if (isDead || isKnockbackControlLocked)
         {
@@ -557,37 +565,36 @@ public partial class Character
         PlayMove(SmashMove.DownSpecial);
     }
 
-    // Animation event of the DownSpecial clip: the sound wave goes out in front.
+    // Animation event of the DownSpecial clip: the sound wave leaves from Batman's hands.
     public void FireSonicPush()
     {
         if (isDead) return;
 
         int facing = FacingDirection;
-        float range = Mathf.Lerp(sonicRange.x, sonicRange.y, sonicCharge);
-        float radius = range * 0.5f;
-        Vector3 center = transform.position + Vector3.up * 1.2f + Vector3.right * facing * radius;
+        Vector3 origin = transform.position + Vector3.up * 1.6f + Vector3.right * facing * 0.9f;
         AttackKnockback push = new AttackKnockback(sonicLaunchAngle, Mathf.Lerp(sonicMinPush, sonicMaxPush, sonicCharge), 0f, 1f);
+        float range = Mathf.Lerp(sonicRange.x, sonicRange.y, sonicCharge);
+        float endSize = Mathf.Lerp(sonicSize.x, sonicSize.y, 0.5f + 0.5f * sonicCharge);
+        SonicWave.Spawn(this, origin, facing, sonicSpeed, range, sonicSize.x, endSize, sonicDamage, push, sonicColor);
+    }
 
-        Collider[] overlaps = Physics.OverlapSphere(center, radius, Physics.AllLayers, QueryTriggerInteraction.Collide);
-        System.Collections.Generic.HashSet<Character> done = new System.Collections.Generic.HashSet<Character>();
-        foreach (Collider c in overlaps)
+    // Shows the growing ring while the down special charges, and removes it otherwise.
+    private void UpdateSonicChargeRing()
+    {
+        bool charging = chargingMove == SmashMove.DownSpecialCharge && !isDead;
+        if (!charging)
         {
-            if (c == null) continue;
-            Character target = c.GetComponentInParent<Character>();
-            if (target == null || target == this || target.IsDead || done.Contains(target)) continue;
-            done.Add(target);
-            target.TakeHit(new HitData
+            if (sonicChargeRing != null)
             {
-                damage = sonicDamage,
-                attacker = this,
-                directionX = facing,
-                knockback = push,
-                knockbackMultiplier = 1f,
-                attackerFreezes = false
-            });
+                Destroy(sonicChargeRing.gameObject);
+                sonicChargeRing = null;
+            }
+            return;
         }
 
-        ExplosionFlash.Create(center, radius, sonicColor, 0.25f);
+        if (sonicChargeRing == null) sonicChargeRing = SonicChargeRing.Create(this, sonicColor, sonicSize.x);
+        float held = Time.time - chargeStartTime;
+        sonicChargeRing.SetCharge(sonicMaxCharge > 0f ? held / sonicMaxCharge : 1f);
     }
 
     // ---- Playing a move ----
