@@ -374,6 +374,7 @@ public partial class Character : MonoBehaviour
             Vector3 vel = rb.linearVelocity;
             rb.linearVelocity = new Vector3(vel.x, 0f, vel.z);
             rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+            jumpRiseActive = true;
         }
     }
 
@@ -625,6 +626,7 @@ public partial class Character : MonoBehaviour
         ledgeInvincibilityUsed = false;
         landingLagEndTime = -1f;
         isLanding = false;
+        jumpRiseActive = false;
         isAttacking = false;
         isDodging = false;
         isHurt = true;
@@ -1222,6 +1224,7 @@ private IEnumerator HitFlashCoroutine()
         if (rb == null || isGrounded || isKnockbackControlLocked) return;
 
         Vector3 vel = rb.linearVelocity;
+        ApplyJumpRiseGravity(ref vel);
         if (vel.y < 0f && fallGravityMultiplier > 1f)
         {
             vel.y += Physics.gravity.y * (fallGravityMultiplier - 1f) * Time.fixedDeltaTime;
@@ -1499,6 +1502,7 @@ private IEnumerator HitFlashCoroutine()
         CancelLedge();
         ledgeInvincibilityUsed = false;
         platformDropUntil = -1f;
+        jumpRiseActive = false;
         sideSpecialAirUsed = false;
         isInvulnerable = true;
         damageReceived = pendingRespawnDamage;

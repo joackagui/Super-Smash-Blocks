@@ -9,9 +9,11 @@ using UnityEngine.SceneManagement;
 //       Attack = climb up attacking, Dodge = climb up rolling onto the stage.
 //     The first grab after touching the ground (or being hit) gives a short
 //     invincibility; hanging too long makes the fighter let go.
+//     The fighter hangs by its hands from a LEGO bar on each edge.
 //   - Floating platforms (OneWayPlatform): jump up through them from below,
-//     land on them from above, hold Down on one to drop through it. Holding
-//     Down in the air passes through them too.
+//     land on them from above, tap Down twice on one to drop through it with
+//     a flip. Holding Down in the air passes through them too.
+//   - Jumps rise with extra gravity, so they go high but stay quick.
 //   - Landing lag only after an air attack or the up special. Plain jumps land
 //     with no lag at all.
 //   - In the air, tapping the other direction twice turns the fighter around.
@@ -28,7 +30,7 @@ public partial class Character
     [SerializeField] private float ledgeGrabReachBelow = 1.4f;
     [Tooltip("A fighter moving up faster than this (m/s) doesn't grab, so a jump can pass by the edge. The up special always grabs.")]
     [SerializeField] private float ledgeGrabMaxRiseSpeed = 1f;
-    [Tooltip("While hanging, the top of the head is this far (m) below the stage top.")]
+    [Tooltip("With the hand grip off: while hanging, the top of the head is this far (m) below the stage top.")]
     [SerializeField] private float ledgeHangHeadBelowTop = 0.35f;
     [Tooltip("Gap (m) between the body and the side of the stage while hanging.")]
     [SerializeField] private float ledgeHangGap = 0.05f;
@@ -50,9 +52,34 @@ public partial class Character
     [SerializeField] private float ledgeRollDistance = 2.5f;
     [Tooltip("Ledge jump strength compared to a normal jump (1 = same).")]
     [SerializeField] private float ledgeJumpMultiplier = 1.05f;
+    [Tooltip("Line the hands up with the bar while hanging (reads where the hands are in the hang animation).")]
+    [SerializeField] private bool ledgeGripWithHands = true;
+    [Tooltip("Seconds after grabbing before the hands are lined up with the bar (lets the hang pose blend in).")]
+    [SerializeField] private float ledgeGripSettleTime = 0.1f;
 
-    [Header("Floating platforms (jump through, hold Down to drop)")]
-    [Tooltip("Hold Down this long (seconds) while standing on a floating platform to drop through it. Pressing Attack sooner does the down tilt instead.")]
+    [Header("Ledge bars (the LEGO bar the hands hold)")]
+    [Tooltip("Put a black LEGO bar on each stage edge for the hands to hold.")]
+    [SerializeField] private bool ledgeBarsEnabled = true;
+    [Tooltip("How far (m) the bar sits out from the side of the stage.")]
+    [SerializeField] private float ledgeBarOutset = 0.18f;
+    [Tooltip("How far (m) the bar sits below the stage top.")]
+    [SerializeField] private float ledgeBarDrop = 0.15f;
+    [Tooltip("Bar thickness (m).")]
+    [SerializeField] private float ledgeBarDiameter = 0.26f;
+    [Tooltip("Bar length (m), along the depth of the stage.")]
+    [SerializeField] private float ledgeBarLength = 2.6f;
+    [SerializeField] private Color ledgeBarColor = new Color(0.07f, 0.07f, 0.08f, 1f);
+
+    [Header("Jumps")]
+    [Tooltip("Extra gravity while rising from a jump (1 = normal), so high jumps stay quick like Smash. Doesn't touch knockback or the up special.")]
+    [SerializeField] private float jumpRiseGravityMultiplier = 2f;
+
+    [Header("Floating platforms (jump through, tap Down twice to drop)")]
+    [Tooltip("Drop through a floating platform by tapping Down twice. Off = hold Down instead.")]
+    [SerializeField] private bool platformDropOnDoubleTap = true;
+    [Tooltip("The two Down taps must come within this many seconds.")]
+    [SerializeField] private float platformDropDoubleTapWindow = 0.3f;
+    [Tooltip("With the double tap off: hold Down this long (seconds) to drop through.")]
     [SerializeField] private float platformDropHoldTime = 0.12f;
     [Tooltip("Seconds the fighter falls through floating platforms after dropping.")]
     [SerializeField] private float platformDropDuration = 0.3f;
@@ -85,7 +112,10 @@ public partial class Character
     private enum LedgeClimbMode { Normal, Attack, Roll }
 
     private static readonly List<Ledge> stageLedges = new List<Ledge>();
-    private static int stageLedgeSceneHandle = -1;
+    private static Scene stageLedgeScene;
+    private struct LedgeBar { public Collider owner; public int side; public GameObject bar; }
+    private static readonly List<LedgeBar> ledgeBars = new List<LedgeBar>();
+    private static Material ledgeBarMaterial;
     private static float stageLedgeCacheTime = -999f;
 
     private bool isHangingOnLedge = false;
@@ -108,6 +138,18 @@ public partial class Character
 
     private float platformDropUntil = -1f;
     private float downHeldSince = -1f;
+    private bool downWasHeld = false;
+    private float lastDownTapTime = -999f;
+    private float platformDropRequestTime = -999f;
+    private bool jumpRiseActive = false;
+
+    // Where the hands are while hanging, measured from the hang animation:
+    // height above the fighter's origin and distance in front of it.
+    private Transform[] gripHands;
+    private bool gripHandsSearched = false;
+    private bool gripMeasured = false;
+    private float gripHeight;
+    private float gripForward;
     private bool standingOnSoftPlatformOnly = false;
     private readonly Dictionary<Collider, bool> softPlatformIgnored = new Dictionary<Collider, bool>();
 
@@ -123,6 +165,7 @@ public partial class Character
     private static readonly int STATE_MID_AIR      = Animator.StringToHash("Base Layer.MidAir");
     private static readonly int STATE_LEDGE_HANG   = Animator.StringToHash("Base Layer.LedgeHang");
     private static readonly int STATE_LEDGE_CLIMB  = Animator.StringToHash("Base Layer.LedgeClimb");
+    private static readonly int STATE_PLATFORM_DROP = Animator.StringToHash("Base Layer.PlatformDrop");
 
     // ---- Read by other scripts (the CPU) ----
 
@@ -224,11 +267,29 @@ public partial class Character
         return true;
     }
 
+    // ---- Jumps ----
+
+    // Extra gravity on the way up from a jump, so a high jump is still quick.
+    // Only for jumps: knockback and the up special keep normal gravity.
+    private void ApplyJumpRiseGravity(ref Vector3 vel)
+    {
+        if (!jumpRiseActive) return;
+        bool upSpecial = smashMovesetReady && currentMove == SmashMove.UpSpecial && isAttacking;
+        if (vel.y <= 0f || isGrounded || isHelpless || upSpecial)
+        {
+            jumpRiseActive = false;
+            return;
+        }
+        if (jumpRiseGravityMultiplier > 1f)
+            vel.y += Physics.gravity.y * (jumpRiseGravityMultiplier - 1f) * Time.fixedDeltaTime;
+    }
+
     // ---- Floating platforms ----
 
     private void TrackDownHeld(Vector2 direction)
     {
-        if (direction.y < -0.5f)
+        bool down = direction.y < -0.5f;
+        if (down)
         {
             if (downHeldSince < 0f) downHeldSince = Time.time;
         }
@@ -236,6 +297,34 @@ public partial class Character
         {
             downHeldSince = -1f;
         }
+
+        // A fresh press of Down: the second one in a short time asks to drop.
+        if (down && !downWasHeld)
+        {
+            if (Time.time - lastDownTapTime <= platformDropDoubleTapWindow)
+            {
+                platformDropRequestTime = Time.time;
+                lastDownTapTime = -999f;
+            }
+            else
+            {
+                lastDownTapTime = Time.time;
+            }
+        }
+        downWasHeld = down;
+    }
+
+    // The CPU drops through a floating platform with this (players tap Down twice).
+    public void DropThroughPlatform()
+    {
+        platformDropRequestTime = Time.time;
+    }
+
+    private bool WantsPlatformDrop()
+    {
+        if (platformDropOnDoubleTap)
+            return Time.time - platformDropRequestTime <= 0.2f;
+        return downHeldSince >= 0f && Time.time - downHeldSince >= platformDropHoldTime;
     }
 
     // Every physics step: each floating platform is solid for this fighter only
@@ -245,9 +334,8 @@ public partial class Character
     {
         if (bodyCollider == null || rb == null) return;
 
-        // Hold Down on a floating platform: drop through it.
-        if (isGrounded && standingOnSoftPlatformOnly && downHeldSince >= 0f
-            && Time.time - downHeldSince >= platformDropHoldTime
+        // Tap Down twice on a floating platform: drop through it.
+        if (isGrounded && standingOnSoftPlatformOnly && WantsPlatformDrop()
             && !isAttacking && !isDodging && !groundAttackPending && chargingMove == SmashMove.None
             && !isKnockbackControlLocked && jumpSquatEndTime < 0f)
         {
@@ -281,7 +369,9 @@ public partial class Character
     private void StartPlatformDrop()
     {
         platformDropUntil = Time.time + platformDropDuration;
+        platformDropRequestTime = -999f;
         downHeldSince = -1f;
+        jumpRiseActive = false;
         isGrounded = false;
         noGroundSince = -1f;
         standingOnSoftPlatformOnly = false;
@@ -290,6 +380,15 @@ public partial class Character
         Vector3 v = rb.linearVelocity;
         v.y = Mathf.Min(v.y, -platformDropSpeed);
         rb.linearVelocity = v;
+
+        // A quick flip on the way down.
+        if (animator != null && animator.HasState(0, STATE_PLATFORM_DROP))
+        {
+            ClearAllTriggers();
+            animator.SetBool(PARAM_IS_GROUNDED, false);
+            animator.SetBool(PARAM_IS_WALKING, false);
+            animator.CrossFadeInFixedTime(STATE_PLATFORM_DROP, 0.04f, 0, 0f);
+        }
     }
 
     private bool IsIgnoringPlatform(Collider c)
@@ -301,8 +400,8 @@ public partial class Character
 
     private static void RefreshStageLedges()
     {
-        int scene = SceneManager.GetActiveScene().handle;
-        bool stale = scene != stageLedgeSceneHandle || Time.time - stageLedgeCacheTime > 2f;
+        Scene scene = SceneManager.GetActiveScene();
+        bool stale = scene != stageLedgeScene || Time.time - stageLedgeCacheTime > 2f;
         if (!stale)
         {
             for (int i = 0; i < stageLedges.Count; i++)
@@ -312,7 +411,7 @@ public partial class Character
         }
         if (!stale) return;
 
-        stageLedgeSceneHandle = scene;
+        stageLedgeScene = scene;
         stageLedgeCacheTime = Time.time;
         stageLedges.Clear();
 
@@ -437,11 +536,7 @@ public partial class Character
 
         FaceDirection(-ledge.side);
 
-        Bounds b = bodyCollider.bounds;
-        float topOffset = b.max.y - rb.position.y;
-        float x = ledge.point.x + ledge.side * (b.extents.x + ledgeHangGap);
-        float y = ledge.point.y - ledgeHangHeadBelowTop - topOffset;
-        hangTarget = new Vector3(x, y, fixedZPosition);
+        hangTarget = ComputeHangTarget(ledge);
 
         rb.useGravity = false;
         rb.linearVelocity = Vector3.zero;
@@ -475,6 +570,198 @@ public partial class Character
         }
 
         if (animator.HasState(0, state)) animator.CrossFadeInFixedTime(state, 0.08f, 0, 0f);
+    }
+
+    // Where the fighter's origin goes while hanging. Once the hang animation
+    // has been seen, the hands go right on the bar; before that, a guess.
+    private Vector3 ComputeHangTarget(Ledge ledge)
+    {
+        Bounds b = bodyCollider.bounds;
+        float minX = ledge.point.x + ledge.side * (b.extents.x + ledgeHangGap);
+        Vector2 bar = LedgeBarPoint(ledge);
+
+        if (ledgeGripWithHands && gripMeasured)
+        {
+            float x = bar.x + ledge.side * gripForward;
+            // Never into the side of the stage.
+            if ((x - minX) * ledge.side < 0f) x = minX;
+            return new Vector3(x, bar.y - gripHeight, fixedZPosition);
+        }
+
+        float topOffset = b.max.y - rb.position.y;
+        float y = ledge.point.y - ledgeHangHeadBelowTop - topOffset;
+        if (ledgeGripWithHands)
+        {
+            // Hands up over the head reach about 90% of the body's height.
+            float feetOffset = rb.position.y - b.min.y;
+            y = bar.y - (b.size.y * 0.9f - feetOffset);
+        }
+        return new Vector3(minX, y, fixedZPosition);
+    }
+
+    private Vector2 LedgeBarPoint(Ledge ledge)
+    {
+        return new Vector2(ledge.point.x + ledge.side * ledgeBarOutset, ledge.point.y - ledgeBarDrop);
+    }
+
+    // After the animation has posed the fighter: measure where the hands are and
+    // move the hanging spot so they sit on the bar.
+    private void LateUpdate()
+    {
+        if (ledgeBarsEnabled) EnsureLedgeBars();
+        UpdateLedgeGrip();
+    }
+
+    private void UpdateLedgeGrip()
+    {
+        if (!isHangingOnLedge || !ledgeGripWithHands || animator == null || isDead) return;
+        if (Time.time - hangStartTime < ledgeGripSettleTime) return;
+        if (!animator.HasState(0, STATE_LEDGE_HANG)) return;
+        if (animator.IsInTransition(0)) return;
+        if (animator.GetCurrentAnimatorStateInfo(0).fullPathHash != STATE_LEDGE_HANG) return;
+        if (!TryGetGripPoint(out Vector3 grip)) return;
+
+        Vector3 origin = transform.position;
+        float height = grip.y - origin.y;
+        float forward = (grip.x - origin.x) * -hangLedge.side; // toward the stage
+
+        // Ignore a reading that can't be hands over the head.
+        Bounds b = bodyCollider.bounds;
+        float feetOffset = origin.y - b.min.y;
+        float aboveFeet = height + feetOffset;
+        if (aboveFeet < b.size.y * 0.5f || aboveFeet > b.size.y * 1.6f) return;
+        if (Mathf.Abs(forward) > b.size.y) return;
+
+        gripHeight = height;
+        gripForward = forward;
+        gripMeasured = true;
+        hangTarget = ComputeHangTarget(hangLedge);
+    }
+
+    private bool TryGetGripPoint(out Vector3 grip)
+    {
+        grip = Vector3.zero;
+        if (!gripHandsSearched)
+        {
+            gripHandsSearched = true;
+            List<Transform> found = new List<Transform>();
+            foreach (Transform t in GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "LeftHand" || t.name == "RightHand") found.Add(t);
+            }
+            gripHands = found.ToArray();
+        }
+        if (gripHands == null || gripHands.Length == 0) return false;
+
+        int count = 0;
+        Vector3 sum = Vector3.zero;
+        foreach (Transform hand in gripHands)
+        {
+            if (hand == null) continue;
+            sum += HandCenter(hand);
+            count++;
+        }
+        if (count == 0) return false;
+        grip = sum / count;
+        return true;
+    }
+
+    // The middle of the fist: its mesh, else its hit sphere, else the joint.
+    private static Vector3 HandCenter(Transform hand)
+    {
+        Renderer r = hand.GetComponent<Renderer>();
+        if (r != null) return r.bounds.center;
+        SphereCollider sphere = hand.GetComponent<SphereCollider>();
+        if (sphere != null) return hand.TransformPoint(sphere.center);
+        return hand.position;
+    }
+
+    // ---- Ledge bars ----
+
+    // One black LEGO bar on each stage edge, for the hands to hold. Only a
+    // picture: it has no collider.
+    private void EnsureLedgeBars()
+    {
+        RefreshStageLedges();
+
+        // Drop bars whose edge is gone (or whose bar was destroyed with its scene).
+        for (int i = ledgeBars.Count - 1; i >= 0; i--)
+        {
+            LedgeBar lb = ledgeBars[i];
+            bool keep = lb.bar != null && lb.owner != null && HasLedge(lb.owner, lb.side);
+            if (keep) continue;
+            if (lb.bar != null) Destroy(lb.bar);
+            ledgeBars.RemoveAt(i);
+        }
+
+        for (int i = 0; i < stageLedges.Count; i++)
+        {
+            Ledge ledge = stageLedges[i];
+            if (ledge.owner == null || HasLedgeBar(ledge.owner, ledge.side)) continue;
+            ledgeBars.Add(new LedgeBar { owner = ledge.owner, side = ledge.side, bar = CreateLedgeBar(ledge) });
+        }
+    }
+
+    private static bool HasLedge(Collider owner, int side)
+    {
+        for (int i = 0; i < stageLedges.Count; i++)
+            if (stageLedges[i].owner == owner && stageLedges[i].side == side) return true;
+        return false;
+    }
+
+    private static bool HasLedgeBar(Collider owner, int side)
+    {
+        for (int i = 0; i < ledgeBars.Count; i++)
+            if (ledgeBars[i].owner == owner && ledgeBars[i].side == side) return true;
+        return false;
+    }
+
+    private GameObject CreateLedgeBar(Ledge ledge)
+    {
+        GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        bar.name = ledge.side > 0 ? "LedgeBar Right" : "LedgeBar Left";
+        bar.layer = 0;
+        Collider c = bar.GetComponent<Collider>();
+        if (c != null) { c.enabled = false; Destroy(c); }
+
+        Vector2 p = LedgeBarPoint(ledge);
+        float length = Mathf.Min(ledgeBarLength, Mathf.Max(0.5f, ledge.owner.bounds.size.z - 0.2f));
+        bar.transform.position = new Vector3(p.x, p.y, fixedZPosition);
+        bar.transform.rotation = Quaternion.Euler(90f, 0f, 0f); // lying along the depth of the stage
+        bar.transform.localScale = new Vector3(ledgeBarDiameter, length * 0.5f, ledgeBarDiameter);
+
+        Renderer r = bar.GetComponent<Renderer>();
+        Material m = GetLedgeBarMaterial(ledge.owner);
+        if (r != null && m != null) r.sharedMaterial = m;
+        return bar;
+    }
+
+    private Material GetLedgeBarMaterial(Collider owner)
+    {
+        if (ledgeBarMaterial != null) return ledgeBarMaterial;
+
+        Material m = null;
+        Renderer stageRenderer = owner != null ? owner.GetComponent<Renderer>() : null;
+        if (stageRenderer != null && stageRenderer.sharedMaterial != null)
+        {
+            m = new Material(stageRenderer.sharedMaterial);
+        }
+        else
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            if (shader != null) m = new Material(shader);
+        }
+        if (m == null) return null;
+
+        m.name = "LedgeBar";
+        if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null);
+        if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", null);
+        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", ledgeBarColor);
+        if (m.HasProperty("_Color")) m.SetColor("_Color", ledgeBarColor);
+        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.6f);
+        ledgeBarMaterial = m;
+        return m;
     }
 
     // ---- Ledges: every physics step ----
@@ -585,6 +872,7 @@ public partial class Character
         float mass = rb.mass > 0f ? rb.mass : 1f;
         float up = jumpForce / mass * ledgeJumpMultiplier;
         rb.linearVelocity = new Vector3(-hangLedge.side * 1.5f, up, 0f);
+        jumpRiseActive = true;
         return true;
     }
 
