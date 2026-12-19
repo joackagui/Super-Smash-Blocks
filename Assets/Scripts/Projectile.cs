@@ -265,7 +265,7 @@ public class Projectile : MonoBehaviour
             attackerFreezes = false,
             isProjectile = true,
             moveId = StaleMoveIds.Projectile,
-            moveInstance = GetInstanceID(),
+            moveInstance = GetEntityId().GetHashCode(),
             hasHitPoint = true,
             hitPoint = transform.position
         };

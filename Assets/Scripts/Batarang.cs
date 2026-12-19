@@ -108,7 +108,7 @@ public class Batarang : MonoBehaviour
                 knockbackMultiplier = 1f,
                 attackerFreezes = false,
                 moveId = StaleMoveIds.Projectile,
-                moveInstance = GetInstanceID(),
+                moveInstance = GetEntityId().GetHashCode(),
                 hasHitPoint = true,
                 hitPoint = transform.position
             };
