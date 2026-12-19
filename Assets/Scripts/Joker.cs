@@ -33,15 +33,15 @@ public class Joker : Character
     {
         new Throwable("Knife", 1f, new Projectile.Settings(
             damage: 7f, speed: 13f, launchAngle: 5f, gravity: 12f, spinSpeed: 1080f,
-            lifetime: 1f, hitRadius: 0.4f, explosionRadius: 0f, visualSize: 1f,
+            lifetime: 1f, hitRadius: 0.4f, explosionRadius: 0f, visualSize: 1.85f,
             knockback: new AttackKnockback(30f, 18f, 45f))),
         new Throwable("Pistol", 1f, new Projectile.Settings(
             damage: 5f, speed: 13f, launchAngle: 20f, gravity: 12f, spinSpeed: 720f,
-            lifetime: 1.5f, hitRadius: 0.4f, explosionRadius: 0f, visualSize: 0.85f,
+            lifetime: 1.5f, hitRadius: 0.4f, explosionRadius: 0f, visualSize: 1.2f,
             knockback: new AttackKnockback(45f, 25f, 40f))),
         new Throwable("Dynamite", 1f, new Projectile.Settings(
             damage: 12f, speed: 13f, launchAngle: 35f, gravity: 12f, spinSpeed: 540f,
-            lifetime: 1.8f, hitRadius: 0.4f, explosionRadius: 1.8f, visualSize: 0.9f,
+            lifetime: 1.8f, hitRadius: 0.4f, explosionRadius: 1.8f, visualSize: 1.85f,
             knockback: new AttackKnockback(50f, 40f, 95f))),
     };
     [Tooltip("Never throw the same thing twice in a row.")]

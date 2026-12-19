@@ -1032,7 +1032,7 @@ MonoBehaviour:
       lifetime: 1
       hitRadius: 0.4
       explosionRadius: 0
-      visualSize: 1
+      visualSize: 1.85
       fallbackColor: {r: 1, g: 0.85, b: 0.3, a: 1}
       impactSound: {fileID: 0}
       knockback:
@@ -1053,7 +1053,7 @@ MonoBehaviour:
       lifetime: 1.5
       hitRadius: 0.4
       explosionRadius: 0
-      visualSize: 0.85
+      visualSize: 1.2
       fallbackColor: {r: 1, g: 0.85, b: 0.3, a: 1}
       impactSound: {fileID: 8300000, guid: d18ed4b5ec6fc4e59bebecd5664fa744, type: 3}
       knockback:
@@ -1074,7 +1074,7 @@ MonoBehaviour:
       lifetime: 1.8
       hitRadius: 0.4
       explosionRadius: 1.8
-      visualSize: 0.9
+      visualSize: 1.85
       fallbackColor: {r: 1, g: 0.85, b: 0.3, a: 1}
       impactSound: {fileID: 0}
       knockback:
