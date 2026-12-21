@@ -3,7 +3,7 @@ using UnityEngine;
 // Poses for grabbing, being held and throwing. The fighters have no grab or throw clips,
 // so the animator holds the Idle pose (no attack swing, no hitboxes) and these lines turn
 // the body and arms on top of it after the animator has run: arms reach out to grab and
-// hold, a headbutt for the pummel, a spin for the back throw, a lift for the up throw and
+// hold, a headbutt for the pummel, a giant swing by the feet for the back throw, a lift for the up throw and
 // a slam for the down throw. The held fighter stands upright on the ground and struggles
 // with its arms, faster when its player mashes.
 public partial class Character
@@ -24,7 +24,10 @@ public partial class Character
 
     private GrabPoseDriver grabPoseDriver;
     private bool grabBonesSearched = false;
-    private Transform poseBody, poseLeftShoulder, poseRightShoulder;
+    private Transform poseBody, poseLeftShoulder, poseRightShoulder, poseRig;
+    private Vector3 rigBaseLocalPos;
+    private Quaternion rigBaseLocalRot;
+    private bool swingApplied;
 
     private struct PosedBone
     {
@@ -61,6 +64,7 @@ public partial class Character
         RestoreBone(poseBody, ref bodyPosed);
         RestoreBone(poseLeftShoulder, ref leftPosed);
         RestoreBone(poseRightShoulder, ref rightPosed);
+        RestoreSwing();
     }
 
     // The held fighter's player mashing makes it struggle harder for a moment.
@@ -104,6 +108,9 @@ public partial class Character
         BeginBone(poseRightShoulder, ref rightPosed);
         if (poseRightShoulder != null) poseRightShoulder.rotation = Quaternion.AngleAxis(rightArm, turnedArmAxis) * poseRightShoulder.rotation;
         EndBone(poseRightShoulder, ref rightPosed);
+
+        if (grabPose == GrabPose.Held && grabbedBy != null && grabbedBy.grabPose == GrabPose.ThrowBack) ApplyGiantSwing(grabbedBy);
+        else RestoreSwing();
     }
 
     // spin: turn around the up axis; lean: forward (+) or back (-); arms: degrees from
@@ -174,19 +181,21 @@ public partial class Character
 
             case GrabPose.ThrowBack:
             {
-                // Swing round with the opponent; the fighter turns to face the throw when it lets go.
+                // Giant swing: holding the opponent by the feet, spin faster and faster with
+                // it flying round at arm's length, and let go behind (the fighter turns to
+                // face the throw when it lets go).
                 float r = ThrowReleaseShare();
                 if (t < r)
                 {
                     float k = EaseInOut(t / r);
-                    spin = 540f * k * FacingDirection; // one full spin, then the turn to throw
-                    arms = Mathf.Lerp(hold, 100f, k);
-                    lean = Mathf.Lerp(6f, -8f, k);
+                    spin = BackThrowSpin(t / r);
+                    arms = Mathf.Lerp(hold, 90f, k);
+                    lean = Mathf.Lerp(6f, -12f, k); // leaning back against the pull
                 }
                 else
                 {
                     float k = (t - r) / (1f - r);
-                    arms = Mathf.Lerp(100f, 0f, k);
+                    arms = Mathf.Lerp(90f, 0f, k);
                     lean = Mathf.Lerp(-8f, 0f, k);
                 }
                 leftArm = rightArm = arms;
@@ -268,10 +277,8 @@ public partial class Character
         {
             case GrabPose.ThrowBack:
             {
-                // An arc over the grabber's head, ending behind it.
-                float k = EaseInOut(Mathf.Clamp01(t / r));
-                float angle = k * Mathf.PI;
-                return new Vector2(holdDistance * (Mathf.Cos(angle) - 1f), Mathf.Sin(angle) * height * 0.95f);
+                // The body stays put; only its model swings round (ApplyGiantSwing).
+                return Vector2.zero;
             }
             case GrabPose.ThrowUp:
             {
@@ -294,6 +301,49 @@ public partial class Character
         return Vector2.zero;
     }
 
+    // How far the back throw has turned the grabber (degrees round the vertical) at
+    // share k of the swing: it speeds up and lets go after 2.5 turns, facing backward.
+    private float BackThrowSpin(float k) => 900f * EaseIn(k) * FacingDirection;
+
+    // The held fighter during a back throw: lifted by the feet into the grabber's hands,
+    // then flying round lying flat (head out, face up), like Mario swinging Bowser.
+    // Only the model (Rig) moves; the fighter's body stays where the grab holds it.
+    private void ApplyGiantSwing(Character g)
+    {
+        if (poseRig == null || bodyCollider == null) return;
+        float r = g.ThrowReleaseShare();
+        float k = Mathf.Clamp01(g.GrabPoseProgress / r);
+        if (k >= 1f) { RestoreSwing(); return; }
+        float lift = EaseOut(k / 0.2f);
+
+        Vector3 forward = new Vector3(g.FacingDirection, 0f, 0f);
+        Vector3 dir = Quaternion.AngleAxis(g.BackThrowSpin(k), Vector3.up) * forward;
+        Vector3 grabber = g.rb != null ? g.rb.position : g.transform.position;
+        float height = g.GetBodyHeight();
+        Vector3 hands = grabber + Vector3.up * (height * 0.5f) + dir * (height * 0.3f);
+        Vector3 outward = (dir + Vector3.down * 0.15f).normalized; // a little below level
+
+        Vector3 feet = new Vector3(transform.position.x, bodyCollider.bounds.min.y, transform.position.z);
+        Quaternion turn = Quaternion.LookRotation(Vector3.up, outward)
+            * Quaternion.Inverse(Quaternion.LookRotation(transform.forward, Vector3.up));
+        turn = Quaternion.Slerp(Quaternion.identity, turn, lift);
+        Vector3 pivot = Vector3.Lerp(feet, hands, lift);
+
+        Transform parent = poseRig.parent;
+        Vector3 basePos = parent.TransformPoint(rigBaseLocalPos);
+        poseRig.position = pivot + turn * (basePos - feet);
+        poseRig.rotation = turn * (parent.rotation * rigBaseLocalRot);
+        swingApplied = true;
+    }
+
+    private void RestoreSwing()
+    {
+        if (!swingApplied || poseRig == null) return;
+        poseRig.localPosition = rigBaseLocalPos;
+        poseRig.localRotation = rigBaseLocalRot;
+        swingApplied = false;
+    }
+
     // Share of the throw pose that comes before the opponent is let go.
     private float ThrowReleaseShare() => grabPoseRelease;
 
@@ -309,6 +359,12 @@ public partial class Character
         {
             grabBonesSearched = true;
             Transform rig = FindChildDeep(transform, "Rig");
+            if (rig != null && rig != transform)
+            {
+                poseRig = rig;
+                rigBaseLocalPos = rig.localPosition;
+                rigBaseLocalRot = rig.localRotation;
+            }
             poseBody = FindChildDeep(rig != null ? rig : transform, "Body");
             if (poseBody != null)
             {

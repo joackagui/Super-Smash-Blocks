@@ -77,7 +77,7 @@ public partial class Character
     [Tooltip("Throw damage (%): forward, back, up, down. Mario: 8, 11, 7, 5.")]
     [SerializeField] private Vector4 throwDamage = new Vector4(8f, 11f, 7f, 5f);
     [Tooltip("Frame each throw lets go: forward, back, up, down.")]
-    [SerializeField] private Vector4 throwReleaseFrames = new Vector4(13f, 26f, 18f, 18f);
+    [SerializeField] private Vector4 throwReleaseFrames = new Vector4(13f, 44f, 18f, 18f);
     [SerializeField] private AttackKnockback forwardThrowKnockback = new AttackKnockback(45f, 60f, 55f, 1f);
     [SerializeField] private AttackKnockback backThrowKnockback = new AttackKnockback(45f, 60f, 70f, 1f);
     [SerializeField] private AttackKnockback upThrowKnockback = new AttackKnockback(88f, 70f, 55f, 1f);
