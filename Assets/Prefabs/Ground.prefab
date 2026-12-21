@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8845150514660479287}
   - component: {fileID: 6528969277090761368}
   - component: {fileID: 6240848491639630702}
+  - component: {fileID: 5151217524619338619}
   m_Layer: 6
   m_Name: Ground
   m_TagString: Ground
@@ -112,3 +113,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &5151217524619338619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1002607551980453181}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3a46afb604842b3b4875725e3df63d3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LegoStuds
+  studsAcross: 4
+  diameterRatio: 0.6
+  heightRatio: 0.2125
+  segments: 20

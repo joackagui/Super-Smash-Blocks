@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 6474969446541260453}
   - component: {fileID: 3825869586405683504}
   - component: {fileID: 1832650750822690796}
+  - component: {fileID: 1289809375592172994}
   m_Layer: 7
   m_Name: OneWayPlatform
   m_TagString: Platform
@@ -125,3 +126,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ad425740b0734ff1b2e4de7f137d118, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OneWayPlatform
+--- !u!114 &1289809375592172994
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1897937685629906842}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3a46afb604842b3b4875725e3df63d3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LegoStuds
+  studsAcross: 4
+  diameterRatio: 0.6
+  heightRatio: 0.2125
+  segments: 20
