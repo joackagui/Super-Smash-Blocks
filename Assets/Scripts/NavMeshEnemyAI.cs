@@ -34,6 +34,8 @@ public class NavMeshEnemyAI : MonoBehaviour
     [SerializeField] private float attackHeightRange = 1.5f;
     // Within this distance (m, between body centers) the CPU stops walking to attack.
     [SerializeField] private float closeEnoughToStop = 1.3f;
+    [Tooltip("The CPU runs (instead of walking) when its target is farther than this (m).")]
+    [SerializeField] private float runDistance = 5f;
 
     [Header("Raycast")]
     [SerializeField] private float visionDistance = 5f;
@@ -374,6 +376,7 @@ public class NavMeshEnemyAI : MonoBehaviour
             targetFeetY < myFeetY - platformDropHeight &&
             Mathf.Abs(deltaX) < platformDropMaxDistance;
 
+        character.SetRunHeld(!retreating && !escapingHead && Mathf.Abs(deltaX) > runDistance);
         character.Move(new Vector2(moveX, 0f));
         if (dropThrough) character.DropThroughPlatform();
 

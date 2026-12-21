@@ -147,7 +147,11 @@ public partial class Character
     // Any button pressed: shortens being grabbed or dizzy.
     public void MashInput()
     {
-        if (grabbedBy != null) grabbedBy.grabHoldEndTime -= mashReduction;
+        if (grabbedBy != null)
+        {
+            grabbedBy.grabHoldEndTime -= mashReduction;
+            OnHeldMash();
+        }
         if (isDizzy) dizzyEndTime -= mashReduction;
     }
 
@@ -634,12 +638,9 @@ public partial class Character
         if (grabPhase != GrabPhase.None || smashDodge != DodgeKind.None || IsInShieldDropLag) return;
         if (isHangingOnLedge || isClimbingLedge) { HandleLedgeActionInput(false); return; }
         if (LeaveRevivalPlatform()) { }
-        if (!isGrounded)
-        {
-            // In the air the grab button does an aerial, like Smash's grab-to-attack.
-            Attack1();
-            return;
-        }
+        // Grab only works on the ground. (It used to throw an aerial in the air, which is
+        // why the grab key could look like an attack.)
+        if (!isGrounded) return;
         if (isAttacking || isLanding || groundAttackPending || chargingMove != SmashMove.None) return;
         if (isShielding && Time.time < shieldStunEndTime) return;
 
@@ -651,7 +652,8 @@ public partial class Character
         grabStartTime = Time.time;
         isWalking = false;
         queuedAttack = QueuedAttackType.None;
-        PlayPose(STATE_FTILT, STATE_BASE_ATTACK_GROUND_1, 0.35f, 0.3f);
+        PlayPose(STATE_IDLE, STATE_IDLE, 0f, 0.06f);
+        SetGrabPose(GrabPose.Reach, grabFrames.x / 60f);
     }
 
     private void UpdateGrab()
@@ -685,12 +687,6 @@ public partial class Character
                     return;
                 }
                 if (Time.time - grabStartTime >= 0.12f) ReadThrowDirection();
-                if (posedState == STATE_JAB1 && posedFreezeAt < 0f && animator != null
-                    && animator.GetCurrentAnimatorStateInfo(0).fullPathHash == STATE_JAB1
-                    && animator.GetCurrentAnimatorStateInfo(0).normalizedTime >= 0.95f)
-                {
-                    PlayPose(STATE_FTILT, STATE_BASE_ATTACK_GROUND_1, 0.35f, 0.3f);
-                }
                 break;
 
             case GrabPhase.Throwing:
@@ -735,6 +731,7 @@ public partial class Character
         grabHoldEndTime = Time.time + grabHoldTime.x + grabHoldTime.y * other.damageReceived;
         nextPummelTime = Time.time + 0.1f;
         other.BeGrabbed(this);
+        SetGrabPose(GrabPose.Hold, 1f);
         ReproduceAttack1Clip();
     }
 
@@ -761,7 +758,9 @@ public partial class Character
             rb.linearVelocity = Vector3.zero;
         }
         FaceDirection(-grabber.FacingDirection);
-        PlayPose(STATE_HURT, STATE_HURT, 0.2f, 0.05f);
+        // Standing pose underneath; CharacterGrabPose leans it back and makes it struggle.
+        PlayPose(STATE_IDLE, STATE_HURT, 0f, 0.08f);
+        SetGrabPose(GrabPose.Held, 1f);
     }
 
     // Holds a grabbed fighter in front of the grabber. Returns true while grabbed.
@@ -778,11 +777,14 @@ public partial class Character
         float halfWidths = (g.bodyCollider != null ? g.bodyCollider.bounds.extents.x : 0.5f)
             + (bodyCollider != null ? bodyCollider.bounds.extents.x : 0.5f);
         Vector3 target = g.rb != null ? g.rb.position : g.transform.position;
-        target.x += g.FacingDirection * (halfWidths + 0.1f);
+        float holdDistance = halfWidths + 0.1f;
+        Vector2 throwOffset = g.grabPhase == GrabPhase.Throwing ? g.GetThrowHoldOffset(holdDistance) : Vector2.zero;
+        target.x += g.FacingDirection * (holdDistance + throwOffset.x);
+        target.y += throwOffset.y;
         target.z = fixedZPosition;
         rb.useGravity = false;
         rb.linearVelocity = Vector3.zero;
-        rb.MovePosition(Vector3.MoveTowards(rb.position, target, 30f * Time.fixedDeltaTime));
+        rb.MovePosition(Vector3.MoveTowards(rb.position, target, 60f * Time.fixedDeltaTime));
         return true;
     }
 
@@ -791,7 +793,7 @@ public partial class Character
         if (grabbedOpponent == null || Time.time < nextPummelTime) return;
         nextPummelTime = Time.time + pummel.y / 60f;
         grabbedOpponent.ReceivePummel(pummel.x, this);
-        PlayPose(STATE_JAB1, STATE_BASE_ATTACK_GROUND_1, -1f, 0.03f);
+        SetGrabPose(GrabPose.Pummel, 0.22f);
     }
 
     private void ReceivePummel(float amount, Character attacker)
@@ -826,13 +828,11 @@ public partial class Character
         throwReleaseTime = Time.time + release / 60f;
         throwEndTime = throwReleaseTime + 14f / 60f;
 
-        switch (kind)
-        {
-            case ThrowKind.Forward: PlayPose(STATE_FSMASH, STATE_BASE_ATTACK_GROUND_2, -1f, 0.04f); break;
-            case ThrowKind.Back: PlayPose(STATE_FTILT, STATE_BASE_ATTACK_GROUND_2, -1f, 0.04f); break;
-            case ThrowKind.Up: PlayPose(STATE_UTILT, STATE_SPECIAL_ATTACK_GROUND_1, -1f, 0.04f); break;
-            case ThrowKind.Down: PlayPose(STATE_DTILT, STATE_SPECIAL_ATTACK_GROUND_2, -1f, 0.04f); break;
-        }
+        // Throws are posed in CharacterGrabPose on top of the held Idle pose.
+        GrabPose pose = kind == ThrowKind.Forward ? GrabPose.ThrowForward
+            : kind == ThrowKind.Back ? GrabPose.ThrowBack
+            : kind == ThrowKind.Up ? GrabPose.ThrowUp : GrabPose.ThrowDown;
+        SetGrabPose(pose, throwEndTime - Time.time, throwReleaseTime - Time.time);
         ReproduceAttack2Clip();
     }
 
@@ -917,6 +917,7 @@ public partial class Character
     private void ReleaseFromGrab(float pushX)
     {
         grabbedBy = null;
+        ClearGrabPose();
         if (rb != null && !isDead)
         {
             rb.useGravity = true;
@@ -934,10 +935,11 @@ public partial class Character
         if (victim != null && victim.grabbedBy == this) victim.ReleaseFromGrab(0f);
         grabPhase = GrabPhase.None;
         throwReleaseTime = -1f;
+        ClearGrabPose();
         StopPose();
     }
 
-    // ---- Poses for grabs and throws (borrowed attack clips with their hitboxes off) ----
+    // ---- Held animator pose under the grab poses (hitboxes off) ----
 
     // Plays the first state the animator has; freezeAt >= 0 holds the pose at that point of the clip.
     private void PlayPose(int state, int fallbackState, float freezeAt, float crossfade)
@@ -980,6 +982,7 @@ public partial class Character
     {
         if (grabPhase != GrabPhase.None) ReleaseGrab(false);
         if (grabbedBy != null) ReleaseFromGrab(0f);
+        ClearGrabPose();
         isShielding = false;
         shieldStunEndTime = -1f;
         shieldDropEndTime = -1f;

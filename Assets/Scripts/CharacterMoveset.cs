@@ -373,7 +373,8 @@ public partial class Character
             return;
         }
 
-        bool running = Mathf.Abs(moveInput.x) >= dashAttackInputThreshold
+        bool running = IsSmashRunning
+            && Mathf.Abs(moveInput.x) >= dashAttackInputThreshold
             && Mathf.Abs(moveInput.y) < 0.5f
             && runningSince >= 0f
             && Time.time - runningSince >= runTimeForDashAttack;
