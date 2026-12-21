@@ -179,13 +179,12 @@ public static class SmashFx
 
     // ---- Revival platform ----
 
-    // A 4-wide LEGO plate: 4 studs across its depth and as many as fit along its
-    // length, with real LEGO stud proportions (see LegoStuds).
+    // A 2x4 LEGO plate with the same stud size and spacing as the stage (see LegoStuds).
     public static GameObject CreateRevivalPlatform(Vector3 feet, Color color)
     {
-        const int across = 4;
-        const int along = 7;
-        const float pitch = 0.35f;
+        const int across = 2;
+        const int along = 4;
+        const float pitch = LegoStuds.Pitch;
         Color brick = new Color(color.r, color.g, color.b, 1f);
         Vector3 size = new Vector3(along * pitch, 0.3f, across * pitch);
         GameObject go = MakePiece(PrimitiveType.Cube, feet - Vector3.up * size.y * 0.5f, size, brick, false);

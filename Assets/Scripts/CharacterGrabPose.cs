@@ -4,8 +4,8 @@ using UnityEngine;
 // so the animator holds the Idle pose (no attack swing, no hitboxes) and these lines turn
 // the body and arms on top of it after the animator has run: arms reach out to grab and
 // hold, a headbutt for the pummel, a spin for the back throw, a lift for the up throw and
-// a slam for the down throw. The held fighter leans back and struggles, faster when its
-// player mashes.
+// a slam for the down throw. The held fighter stands upright on the ground and struggles
+// with its arms, faster when its player mashes.
 public partial class Character
 {
     private enum GrabPose { None, Reach, Hold, Pummel, ThrowForward, ThrowBack, ThrowUp, ThrowDown, Held }
@@ -24,7 +24,7 @@ public partial class Character
 
     private GrabPoseDriver grabPoseDriver;
     private bool grabBonesSearched = false;
-    private Transform poseBody, poseLeftShoulder, poseRightShoulder, poseHead;
+    private Transform poseBody, poseLeftShoulder, poseRightShoulder;
 
     private struct PosedBone
     {
@@ -32,7 +32,7 @@ public partial class Character
         public Quaternion writtenLocal;
         public bool written;
     }
-    private PosedBone bodyPosed, leftPosed, rightPosed, headPosed;
+    private PosedBone bodyPosed, leftPosed, rightPosed;
 
     private void SetGrabPose(GrabPose pose, float length, float releaseAt = -1f)
     {
@@ -61,7 +61,6 @@ public partial class Character
         RestoreBone(poseBody, ref bodyPosed);
         RestoreBone(poseLeftShoulder, ref leftPosed);
         RestoreBone(poseRightShoulder, ref rightPosed);
-        RestoreBone(poseHead, ref headPosed);
     }
 
     // The held fighter's player mashing makes it struggle harder for a moment.
@@ -105,14 +104,6 @@ public partial class Character
         BeginBone(poseRightShoulder, ref rightPosed);
         if (poseRightShoulder != null) poseRightShoulder.rotation = Quaternion.AngleAxis(rightArm, turnedArmAxis) * poseRightShoulder.rotation;
         EndBone(poseRightShoulder, ref rightPosed);
-
-        if (grabPose == GrabPose.Held)
-        {
-            // The held fighter's head looks up at whoever has it.
-            BeginBone(poseHead, ref headPosed);
-            if (poseHead != null) poseHead.rotation = Quaternion.AngleAxis(-12f, bodyTurn * leanAxis) * poseHead.rotation;
-            EndBone(poseHead, ref headPosed);
-        }
     }
 
     // spin: turn around the up axis; lean: forward (+) or back (-); arms: degrees from
@@ -250,31 +241,14 @@ public partial class Character
 
             case GrabPose.Held:
             {
-                // Leaning back and struggling; mashing makes it wilder.
+                // Standing upright and struggling with the arms only (no lean or twist, so
+                // the body and head stay put); mashing makes it wilder.
                 bool mashing = Time.time < heldMashUntil;
                 float amount = heldStruggleAngle * (mashing ? 1.8f : 1f);
-                float speed = mashing ? 22f : 9f;
-                float wave = Mathf.Sin(Time.time * speed);
+                float wave = Mathf.Sin(Time.time * (mashing ? 22f : 9f));
                 leftArm = 40f + amount * wave;
                 rightArm = 40f - amount * wave;
-                lean = -14f;
-                twist = (mashing ? 10f : 4f) * Mathf.Sin(Time.time * speed * 0.5f);
-
-                // Thrown down: the held fighter is slammed onto its back.
-                Character g = grabbedBy;
-                if (g != null && g.grabPose == GrabPose.ThrowDown)
-                {
-                    float r = g.ThrowReleaseShare();
-                    float gt = g.GrabPoseProgress;
-                    float lift = r * 0.45f;
-                    if (gt >= lift) lean = Mathf.Lerp(-14f, -80f, EaseIn(Mathf.Clamp01((gt - lift) / (r - lift))));
-                    leftArm = rightArm = Mathf.Lerp(40f, 150f, Mathf.Clamp01(gt / r));
-                    twist = 0f;
-                }
-                else if (g != null && g.grabPose == GrabPose.ThrowUp)
-                {
-                    leftArm = rightArm = 150f + amount * wave;
-                }
+                lean = 0f;
                 return;
             }
         }
@@ -340,7 +314,6 @@ public partial class Character
             {
                 poseLeftShoulder = FindChildDeep(poseBody, "LeftShoulder");
                 poseRightShoulder = FindChildDeep(poseBody, "RightShoulder");
-                poseHead = FindChildDeep(poseBody, "Head");
             }
         }
         return poseBody != null;

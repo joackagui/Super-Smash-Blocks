@@ -138,7 +138,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f3a46afb604842b3b4875725e3df63d3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LegoStuds
-  studsAcross: 4
   diameterRatio: 0.6
   heightRatio: 0.2125
   segments: 20

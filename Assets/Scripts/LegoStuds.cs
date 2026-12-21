@@ -1,15 +1,17 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Puts LEGO studs on top of a platform, like a LEGO plate: a fixed number of studs
-// across its width (the short side) and as many as fit along its length, with real
+// Puts LEGO studs on top of a platform, like a LEGO plate: studs on a fixed grid
+// (Pitch apart, the same on every platform) as many as fit each way, with real
 // LEGO proportions (stud 4.8 mm wide and 1.7 mm tall for every 8 mm between studs).
 // The studs are only a picture (no collider) and use the platform's own material,
 // so they take the stage colour too. Built when the game starts.
 public class LegoStuds : MonoBehaviour
 {
-    [Tooltip("Studs across the short side of the platform (a 4-wide plate = 4).")]
-    [SerializeField] private int studsAcross = 4;
+    // Space between studs, the same on every platform: 6 studs across the main
+    // stage's 5-unit depth, so a minifigure stands about 2 studs wide.
+    public const float Pitch = 5f / 6f;
+
     [Tooltip("Stud diameter compared to the space between studs (LEGO: 4.8 / 8 = 0.6).")]
     [SerializeField] private float diameterRatio = 0.6f;
     [Tooltip("Stud height compared to the space between studs (LEGO: 1.7 / 8 = 0.2125).")]
@@ -50,9 +52,8 @@ public class LegoStuds : MonoBehaviour
         bool lengthAlongX = b.size.x >= b.size.z;
         float length = lengthAlongX ? b.size.x : b.size.z;
         float width = lengthAlongX ? b.size.z : b.size.x;
-        int across = Mathf.Max(1, studsAcross);
-        float pitch = width / across;
-        if (pitch <= 0.0001f) return;
+        float pitch = Pitch;
+        int across = Mathf.Max(1, Mathf.FloorToInt(width / pitch + 0.001f));
         int along = Mathf.Max(1, Mathf.FloorToInt(length / pitch + 0.001f));
 
         Mesh mesh = BuildStudGrid(along, across, pitch, diameterRatio, heightRatio, segments, lengthAlongX);

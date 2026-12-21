@@ -5,6 +5,9 @@ using UnityEngine;
 // first from the right gun, then from the left.
 public class RedHood : Character
 {
+    // Ring of the C-hand from the middle of the fist while hanging (see CharacterStage).
+    protected override Vector2 LedgeHandRingOffset => new Vector2(0.065f, 0.245f);
+
     [Header("Ranged: pistol shots")]
     [Tooltip("Shots fired each time.")]
     [SerializeField] private int shotsPerAttack = 2;

@@ -20,6 +20,9 @@ public class Batman : Character
     // aerials and specials). Joker and Red Hood keep the old attacks for now.
     protected override bool UsesSmashMoveset => true;
 
+    // Ring of the C-hand from the middle of the fist while hanging (see CharacterStage).
+    protected override Vector2 LedgeHandRingOffset => new Vector2(0.2f, 0.155f);
+
     protected override void LongDistanceAttack()
     {
         if (throwHand == null) throwHand = FindDeepChild("RightHand");

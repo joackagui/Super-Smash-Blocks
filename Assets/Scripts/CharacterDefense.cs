@@ -784,7 +784,11 @@ public partial class Character
         float holdDistance = halfWidths + 0.1f;
         Vector2 throwOffset = g.grabPhase == GrabPhase.Throwing ? g.GetThrowHoldOffset(holdDistance) : Vector2.zero;
         target.x += g.FacingDirection * (holdDistance + throwOffset.x);
-        target.y += throwOffset.y;
+        // Feet level with the grabber's feet (the fighters' colliders sit at different
+        // heights from their pivots): no sinking into the floor and popping back out.
+        // The held fighter stays standing for the whole hold and throw, so no lift.
+        if (g.bodyCollider != null && bodyCollider != null)
+            target.y = rb.position.y + g.bodyCollider.bounds.min.y - bodyCollider.bounds.min.y + 0.01f;
         target.z = fixedZPosition;
         rb.useGravity = false;
         rb.linearVelocity = Vector3.zero;
