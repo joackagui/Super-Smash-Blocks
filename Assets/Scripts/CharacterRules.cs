@@ -139,7 +139,7 @@ public partial class Character
             case SmashMove.ForwardTilt: return "FTilt";
             case SmashMove.UpTilt: return "UTilt";
             case SmashMove.DownTilt: return "DTilt";
-            case SmashMove.DownSmash: return "DTilt";
+            case SmashMove.DownSmash: return "DSmash";
             case SmashMove.DashAttack: return "DashAttack";
             case SmashMove.ForwardSmash: return "FSmash";
             case SmashMove.UpSmash: return "USmash";
@@ -155,7 +155,6 @@ public partial class Character
     private int MoveStateFor(SmashMove move)
     {
         if (move == SmashMove.DashAttack) return STATE_DASH_ATTACK;
-        if (move == SmashMove.DownSmash || move == SmashMove.DownSmashCharge) return STATE_DTILT;
         return GetMoveState(move);
     }
 
