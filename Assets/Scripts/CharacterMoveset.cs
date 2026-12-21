@@ -5,11 +5,14 @@ using UnityEngine;
 // Attack (C / left click) and Special (V / right click) do different moves
 // depending on the direction held, like in Smash:
 //   Ground: tap Attack = jab combo (3 taps), forward = forward tilt, up = up tilt,
-//           down = down tilt, running = dash attack. Hold Attack with forward or up
-//           to charge a smash attack (up to 1 s).
+//           down = down tilt, running = dash attack. Hold Attack with forward, up
+//           or down to charge a smash attack (up to 1 s); the down smash is a
+//           breakdance spin that hits in front, then behind.
 //   Air:    neutral, forward, back, up and down air (forward and back are measured
 //           from where the fighter faces; fighters can't turn around in the air).
-//   Special: neutral = batarang, side = cape (sends projectiles back and hurts
+//   Each attack leaves a short streak behind the fist or foot (Swoosh events).
+//   Special: neutral = batarang, side = cape kept on, pulled around in front of
+//           him by its edge (sends projectiles back and hurts
 //           whoever hits Batman while it is out), up = rising uppercut that
 //           leaves him falling helpless until he lands, down = sonic blaster:
 //           hold Special to charge it (a ring in front of him grows, up to 1.2 s),
@@ -72,6 +75,13 @@ public partial class Character
     [SerializeField] private float capeCounterDamage = 4f;
     [Tooltip("How the cape counter launches the opponent.")]
     [SerializeField] private AttackKnockback capeCounter = new AttackKnockback(45f, 20f, 40f);
+    [Header("Smash moveset: attack effects")]
+    [Tooltip("Color of the streak that follows Batman's fists and feet when he attacks.")]
+    [SerializeField] private Color swooshColor = new Color(1f, 0.95f, 0.6f, 0.9f);
+    [Tooltip("Seconds the streak keeps drawing after the attack starts.")]
+    [SerializeField] private float swooshTime = 0.2f;
+    [Tooltip("Seconds after the attack starts when the small pop shows at the fist or foot.")]
+    [SerializeField] private float swooshPopDelay = 0.06f;
     [Tooltip("Down special: longest the sonic blaster can charge, in seconds. It fires by itself after this.")]
     [SerializeField] private float sonicMaxCharge = 1.2f;
     [Tooltip("Down special: damage (%) of the sound wave.")]
@@ -151,6 +161,8 @@ public partial class Character
     private static readonly int STATE_SIDE_SPECIAL   = Animator.StringToHash("Base Layer.SideSpecial");
     private static readonly int STATE_UP_SPECIAL     = Animator.StringToHash("Base Layer.UpSpecial");
     private static readonly int STATE_HELPLESS_FALL  = Animator.StringToHash("Base Layer.HelplessFall");
+    private static readonly int STATE_DSMASH_CHARGE  = Animator.StringToHash("Base Layer.DSmashCharge");
+    private static readonly int STATE_DSMASH         = Animator.StringToHash("Base Layer.DSmash");
     private static readonly int STATE_DSPECIAL_CHARGE = Animator.StringToHash("Base Layer.DownSpecialCharge");
     private static readonly int STATE_DOWN_SPECIAL   = Animator.StringToHash("Base Layer.DownSpecial");
 
@@ -644,6 +656,18 @@ public partial class Character
         sonicChargeRing.SetCharge(sonicMaxCharge > 0f ? held / sonicMaxCharge : 1f);
     }
 
+    // Animation event of Batman's attack clips: a short streak follows the fist or foot
+    // (hitbox name in the event's string) and a small pop shows where the hit lands.
+    public void Swoosh(string limbName)
+    {
+        if (suppressAnimationHitboxes || hitboxes == null) return;
+        foreach (Hitbox hb in hitboxes)
+        {
+            if (hb == null || hb.gameObject.name != limbName) continue;
+            LimbTrail.For(hb, swooshColor).Show(swooshTime, swooshPopDelay);
+        }
+    }
+
     // ---- Playing a move ----
 
     private void PlayMove(SmashMove move, bool playSound = true)
@@ -700,8 +724,8 @@ public partial class Character
             case SmashMove.UpSpecial: return STATE_UP_SPECIAL;
             case SmashMove.DownSpecialCharge: return STATE_DSPECIAL_CHARGE;
             case SmashMove.DownSpecial: return STATE_DOWN_SPECIAL;
-            case SmashMove.DownSmashCharge: return STATE_DTILT;
-            case SmashMove.DownSmash: return STATE_DTILT;
+            case SmashMove.DownSmashCharge: return STATE_DSMASH_CHARGE;
+            case SmashMove.DownSmash: return STATE_DSMASH;
         }
         return 0;
     }
@@ -710,6 +734,7 @@ public partial class Character
     {
         return hash == STATE_JAB1 || hash == STATE_JAB2 || hash == STATE_JAB3
             || hash == STATE_FTILT || hash == STATE_UTILT || hash == STATE_DTILT
+            || hash == STATE_DSMASH_CHARGE || hash == STATE_DSMASH
             || hash == STATE_FSMASH_CHARGE || hash == STATE_FSMASH
             || hash == STATE_USMASH_CHARGE || hash == STATE_USMASH
             || hash == STATE_NAIR || hash == STATE_FAIR || hash == STATE_BAIR
@@ -737,7 +762,8 @@ public partial class Character
         if (hash == STATE_DASH_ATTACK) return dashAttackKnockback;
         if (hash == STATE_FTILT) return forwardTiltKnockback;
         if (hash == STATE_UTILT) return upTiltKnockback;
-        if (hash == STATE_DTILT) return currentMove == SmashMove.DownSmash ? (chargedSmashKnockback ?? downSmashFrontKnockback) : downTiltKnockback;
+        if (hash == STATE_DTILT) return downTiltKnockback;
+        if (hash == STATE_DSMASH) return chargedSmashKnockback ?? downSmashFrontKnockback;
         if (hash == STATE_FSMASH) return chargedSmashKnockback ?? forwardSmashKnockback;
         if (hash == STATE_USMASH) return chargedSmashKnockback ?? upSmashKnockback;
         if (hash == STATE_NAIR) return neutralAirKnockback;
@@ -854,13 +880,10 @@ public partial class Character
 
     // ---- Down smash ----
 
-    // While charging, the down smash holds its wind-up pose.
+    // The down smash has its own charge clip (a trembling crouch), so it plays at normal speed.
     private float GetDownSmashChargeSpeed()
     {
-        if (animator == null) return 1f;
-        AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);
-        if (info.fullPathHash != STATE_DTILT) return 1f;
-        return info.normalizedTime >= 0.12f ? 0f : 1f;
+        return 1f;
     }
 
     // The down smash's second hit, behind Batman (Mario's comes 9 frames after the front one).
