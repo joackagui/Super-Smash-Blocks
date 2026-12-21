@@ -41,6 +41,7 @@ public class LimbTrail : MonoBehaviour
         trail.emitting = false;
         Material m = SonicWave.MakeLineMaterial();
         if (m != null) trail.sharedMaterial = m;
+        OwnedMaterials.Own(gameObject, m);
     }
 
     private void ApplyColor()

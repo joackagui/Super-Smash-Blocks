@@ -134,14 +134,8 @@ public class GameSplash : MonoBehaviour
         text.raycastTarget = false;
         text.textWrappingMode = TextWrappingModes.NoWrap;
 
-        // White at the top, gold at the bottom, with a thick dark-red edge.
-        text.color = Color.white;
-        text.enableVertexGradient = true;
-        Color top = Color.white;
-        Color bottom = new Color(1f, 0.74f, 0.12f, 1f);
-        text.colorGradient = new VertexGradient(top, top, bottom, bottom);
-        text.outlineWidth = 0.28f;
-        text.outlineColor = new Color32(110, 24, 8, 255);
+        // The game's text look: black letters with the font's yellow outline.
+        LegoTextStyle.Apply(text);
 
         Stretch(text.rectTransform);
         return text;

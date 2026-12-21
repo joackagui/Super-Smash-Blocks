@@ -154,6 +154,9 @@ public partial class Character
     private Transform[] gripHands;
     private bool gripHandsSearched = false;
     private bool gripMeasured = false;
+    // The hands are measured once per hang: measuring every frame moved the
+    // shared bar with the idle sway, so it shook.
+    private bool gripLockedThisHang = false;
     private float gripHeight;
     private float gripForward;
     private Transform hangLeftHand, hangRightHand;
@@ -592,6 +595,7 @@ public partial class Character
         isClimbingLedge = false;
         hangLedge = ledge;
         hangStartTime = Time.time;
+        gripLockedThisHang = false;
         isGrounded = false;
         isWalking = false;
         jumpsRemaining = 2;
@@ -710,6 +714,7 @@ public partial class Character
     private void UpdateLedgeGrip()
     {
         if (!isHangingOnLedge || !ledgeGripWithHands || animator == null || isDead) return;
+        if (gripLockedThisHang) return;
         if (Time.time - hangStartTime < ledgeGripSettleTime) return;
         if (!animator.HasState(0, STATE_LEDGE_HANG)) return;
         if (animator.IsInTransition(0)) return;
@@ -732,6 +737,7 @@ public partial class Character
         gripHeight = height;
         gripForward = forward;
         gripMeasured = true;
+        gripLockedThisHang = true;
         hangTarget = ComputeHangTarget(hangLedge);
 
         // The bar of this edge sits where the hands are.

@@ -8,7 +8,8 @@ using TMPro;
 // - Escape (or a controller's Start) opens and closes it.
 // - Each player chooses and goes back with their own buttons: Player 1 C / V,
 //   Player 2 left / right click (only the mouse buttons, never the pointer),
-//   or their controller. Enter and Escape work for whoever holds the menu.
+//   or their controller. Escape works for whoever holds the menu. Enter doesn't,
+//   because it's Player 2's grab key in the fight.
 // - The options look and sound like the main menu (MenuOptionStyle).
 // - One player drives it at a time (MenuPlayerLock): the first player to press
 //   one of their menu keys takes it; the other player can take over after the
@@ -142,15 +143,9 @@ public class PauseMenuManager : MonoBehaviour
         if (HandlePlayer(Player.PlayerSlot.Player2))
             return;
 
-        // Enter is on the shared keyboard too, like Escape.
-        if (MenuInput.EnterPressed())
-        {
-            Player.PlayerSlot? keyboardSlot = MenuInput.SharedKeyboardSlot(playerLock);
-            if (keyboardSlot.HasValue && playerLock.TryUse(keyboardSlot.Value))
-                ConfirmSelection();
-            else
-                MusicManager.Instance?.PlayMenuError();
-        }
+        // Enter doesn't choose here: in the fight it's Player 2's grab key, so a
+        // grab pressed as the menu opened (or by Player 2 in single player) used
+        // to pick an option. Each player chooses with their own button.
     }
 
     // Returns true when the menu closed or an option was chosen.

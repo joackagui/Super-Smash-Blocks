@@ -424,6 +424,9 @@ public partial class Character
 
     private void OnSmashPhysicsLanded()
     {
+        // Like Smash, a run doesn't carry through a jump: tap twice again after
+        // landing (it used to land straight into a dash).
+        runRequested = false;
         fastFalling = false;
         shortHopAerials = false;
         verticalLaunch = false;

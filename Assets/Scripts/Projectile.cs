@@ -240,8 +240,9 @@ public class Projectile : MonoBehaviour
 
         GameObject go = other.gameObject;
         bool solid = go.CompareTag("Ground") || go.CompareTag("Barrier");
-        // Platforms can be jumped through from below, so shots going up pass them too.
-        bool platform = go.CompareTag("Platform") && velocity.y <= 0f;
+        // Platforms can be jumped through, so shots pass them too, unless they
+        // are falling onto one (a lobbed throw). Flat shots used to vanish on them.
+        bool platform = go.CompareTag("Platform") && velocity.y < -0.5f;
         if (solid || platform)
         {
             transform.position = point;

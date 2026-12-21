@@ -802,9 +802,10 @@ public class GameManager : MonoBehaviour
         text.fontSize = size;
         text.fontStyle = FontStyles.Bold | FontStyles.Italic;
         text.alignment = TextAlignmentOptions.Center;
-        text.color = color;
-        text.outlineWidth = 0.2f;
-        text.outlineColor = new Color32(20, 20, 30, 255);
+        // The game's text look: black letters with the font's yellow outline.
+        LegoTextStyle.Apply(text);
+        // Hidden under the pause menu (it used to draw on top of it).
+        canvasObject.AddComponent<HideWhilePaused>();
 
         RectTransform rect = text.rectTransform;
         rect.anchorMin = Vector2.zero;

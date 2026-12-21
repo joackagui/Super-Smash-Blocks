@@ -25,7 +25,7 @@ using TMPro;
 //   go back.
 // - Controllers: D-pad or left stick, bottom button confirms, right button
 //   goes back.
-// - Enter and Escape are shared keys: they confirm and go back for whichever
+// - Escape is a shared key: it goes back for whichever
 //   player used the menu last (Player 1 until Player 2 does anything).
 //
 // The mouse only works as Player 2's two buttons: its canvas has no raycaster,
@@ -89,9 +89,6 @@ public class WinnerScreenUI : MonoBehaviour
     [SerializeField] private Key player2DownKey = Key.DownArrow;
     [Tooltip("Player 2 confirms with the left mouse button and goes back with the right one.")]
     [SerializeField] private bool player2UsesMouseButtons = true;
-    [Tooltip("Shared key: confirms for the player who used the menu last.")]
-    [SerializeField] private Key sharedConfirmKey = Key.Enter;
-    [SerializeField] private Key sharedConfirmKeyAlt = Key.NumpadEnter;
     [Tooltip("Shared key: goes back for the player who used the menu last.")]
     [SerializeField] private Key sharedBackKey = Key.Escape;
 
@@ -240,8 +237,9 @@ public class WinnerScreenUI : MonoBehaviour
         }
         else if (player == lastActivePlayer)
         {
-            // Enter and Escape are on the shared keyboard.
-            confirm = KeyPressed(keyboard, sharedConfirmKey) || KeyPressed(keyboard, sharedConfirmKeyAlt);
+            // Escape is on the shared keyboard. Enter isn't used here: it's Player
+            // 2's grab key in the fight, and it used to lock in Player 1's choice
+            // (or choose for the CPU's side in single player).
             back = KeyPressed(keyboard, sharedBackKey);
         }
 

@@ -268,6 +268,9 @@ public partial class Character : MonoBehaviour
     // Jumps left before landing (the CPU uses it to know when to up special).
     public int JumpsRemaining => jumpsRemaining;
 
+    // Set by the CPU's AI: this fighter isn't driven by a person.
+    public bool IsCpuControlled { get; set; }
+
     public bool IsAttackAnimationActive()
     {
         if (animator == null)
@@ -310,8 +313,9 @@ public partial class Character : MonoBehaviour
         bool leavesRevival = Mathf.Abs(direction.x) > 0.3f || direction.y < -0.5f;
         if (onRevivalPlatform && !isDead)
         {
+            // The CPU never sends a neutral frame while it walks: no release needed.
             if (!leavesRevival) revivalInputReleased = true;
-            else if (revivalInputReleased) LeaveRevivalPlatform();
+            else if (revivalInputReleased || IsCpuControlled) LeaveRevivalPlatform();
         }
 
         if (isDead || isKnockbackControlLocked)
@@ -658,9 +662,11 @@ public partial class Character : MonoBehaviour
         // double hits from hand + foot hitboxes of one attack). Projectiles only
         // count against the same projectile: a punch, or the previous shot, used
         // to make the next shot fly straight through the fighter or the shield.
+        // Only the same use of the same move counts: jab 2 could be refused when
+        // jab 1 landed late.
         bool sameHitSource = hit.attacker != null && hit.attacker == lastAttacker
             && hit.isProjectile == lastHitWasProjectile
-            && (!hit.isProjectile || hit.moveInstance == lastHitMoveInstance);
+            && hit.moveInstance == lastHitMoveInstance;
         if (sameHitSource && Time.time - lastHitTime < GetRehitDelay(hit))
         {
             return false;

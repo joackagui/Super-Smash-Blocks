@@ -21,6 +21,7 @@ public class Player : MonoBehaviour
     [SerializeField] private TextMeshProUGUI damageText;
 
     private InputActionMap actionMap;
+    private bool ownsInputActionsCopy;
     private InputAction moveAction;
     private InputAction leftAction;
     private InputAction rightAction;
@@ -242,7 +243,20 @@ public class Player : MonoBehaviour
 
     private void Awake()
     {
+        // The menus read the same input asset. Working on a copy keeps a fighter
+        // switching its actions off (match end, leaving the scene) from switching
+        // off the menu's keys too.
+        if (inputActions != null)
+        {
+            inputActions = Instantiate(inputActions);
+            ownsInputActionsCopy = true;
+        }
         ConfigureActions();
+    }
+
+    private void OnDestroy()
+    {
+        if (ownsInputActionsCopy && inputActions != null) Destroy(inputActions);
     }
 
     private void Start()
@@ -492,26 +506,12 @@ public class Player : MonoBehaviour
             return;
         }
 
-        // Like Smash: the number shakes when it goes up, and turns from white to deep red.
+        // Like Smash: the number shakes when it goes up. It keeps the game's text
+        // look (black letters, yellow outline); it used to turn white to red.
         if (damage > shownDamage && shownDamage >= 0) damageShakeUntil = Time.unscaledTime + 0.3f;
         shownDamage = damage;
         damageText.text = damage + "%";
-        damageText.color = DamageColor(damage);
-    }
-
-    private static Color DamageColor(float percent)
-    {
-        Color[] steps =
-        {
-            Color.white,
-            new Color(1f, 0.92f, 0.45f),
-            new Color(1f, 0.6f, 0.15f),
-            new Color(0.95f, 0.2f, 0.1f),
-            new Color(0.55f, 0.04f, 0.04f)
-        };
-        float t = Mathf.Clamp(percent / 50f, 0f, steps.Length - 1);
-        int i = Mathf.Min(steps.Length - 2, Mathf.FloorToInt(t));
-        return Color.Lerp(steps[i], steps[i + 1], t - i);
+        LegoTextStyle.Apply(damageText);
     }
 
     private void UpdateDamageShake()

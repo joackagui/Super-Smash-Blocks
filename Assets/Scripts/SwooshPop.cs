@@ -21,6 +21,7 @@ public class SwooshPop : MonoBehaviour
         pop.color = color;
         pop.startTime = Time.time;
         Material m = SonicWave.MakeLineMaterial();
+        OwnedMaterials.Own(go, m);
         pop.ring = SonicWave.MakeLine(go.transform, "Ring", RING_POINTS + 1, 0.05f, m);
         pop.lines = new LineRenderer[LINES];
         for (int i = 0; i < LINES; i++) pop.lines[i] = SonicWave.MakeLine(go.transform, "Line " + i, 2, 0.05f, m);

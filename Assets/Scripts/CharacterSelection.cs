@@ -171,6 +171,9 @@ public class CharacterSelection : MonoBehaviour
     {
         ApplyBindingsForPlayer(player1Input, Player.PlayerSlot.Player1);
         ApplyBindingsForPlayer(player2Input, Player.PlayerSlot.Player2, false);
+        // Back (Escape / Player 1's controller) was only routed on other screens,
+        // so plugging a controller in or out here left it on the old devices.
+        PlayerInputDeviceRouter.AssignSharedKeyDevices(backAction, Player.PlayerSlot.Player1);
     }
 
     private static void ApplyBindingsForPlayer(PlayerInputBindings bindings, Player.PlayerSlot slot, bool includeKeyboardAndMouseForPlayerOne = true)

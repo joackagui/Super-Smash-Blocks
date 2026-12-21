@@ -22,10 +22,16 @@ public class LegoStuds : MonoBehaviour
     private Renderer platformRenderer;
     private MeshRenderer studRenderer;
     private GameObject studObject;
+    private Mesh studMesh;
 
     private void Start()
     {
         Build();
+    }
+
+    private void OnDestroy()
+    {
+        if (studMesh != null) Destroy(studMesh);
     }
 
     // Keeps the studs the same material as the platform (the stage colour is set on
@@ -40,6 +46,8 @@ public class LegoStuds : MonoBehaviour
     public void Build()
     {
         if (studObject != null) Destroy(studObject);
+        // A mesh made in code isn't freed with its object: free the old one.
+        if (studMesh != null) Destroy(studMesh);
 
         platformRenderer = GetComponent<Renderer>();
         Collider c = GetComponent<Collider>();
@@ -57,6 +65,7 @@ public class LegoStuds : MonoBehaviour
         int along = Mathf.Max(1, Mathf.FloorToInt(length / pitch + 0.001f));
 
         Mesh mesh = BuildStudGrid(along, across, pitch, diameterRatio, heightRatio, segments, lengthAlongX);
+        studMesh = mesh;
 
         studObject = new GameObject("Studs");
         studObject.layer = 0;

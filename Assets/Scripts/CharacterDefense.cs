@@ -783,6 +783,9 @@ public partial class Character
         Vector3 target = g.rb != null ? g.rb.position : g.transform.position;
         float holdDistance = halfWidths + 0.1f;
         Vector2 throwOffset = g.grabPhase == GrabPhase.Throwing ? g.GetThrowHoldOffset(holdDistance) : Vector2.zero;
+        // The held fighter is never lifted now (see below), so an offset toward the
+        // thrower only pushed it into the thrower's body (up and forward throws).
+        throwOffset.x = Mathf.Max(0f, throwOffset.x);
         target.x += g.FacingDirection * (holdDistance + throwOffset.x);
         // Feet level with the grabber's feet (the fighters' colliders sit at different
         // heights from their pivots): no sinking into the floor and popping back out.
@@ -863,6 +866,9 @@ public partial class Character
                 damage = throwDamage.y;
                 // The back throw ends facing the way the fighter was thrown.
                 FaceDirection(-facing);
+                // MoveRotation only lands on the next physics step: turn the model
+                // now too, or it shows the old facing for a frame at the release.
+                transform.rotation = desiredRotation;
                 break;
             case ThrowKind.Up:
                 kb = upThrowKnockback;

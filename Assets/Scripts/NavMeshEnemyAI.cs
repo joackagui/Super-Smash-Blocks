@@ -143,6 +143,7 @@ public class NavMeshEnemyAI : MonoBehaviour
         TrySnapToNavMesh();
         CacheMainPlatformCenter();
         nextRetreatTime = Time.time + Random.Range(retreatIntervalMin, retreatIntervalMax);
+        if (character != null) character.IsCpuControlled = true;
     }
 
     public void SetDifficulty(EnemyDifficulty difficulty)
@@ -231,6 +232,10 @@ public class NavMeshEnemyAI : MonoBehaviour
         // Time stands still while paused, so every cooldown check would pass each
         // frame and the CPU would store jumps and attacks that fire on resume.
         if (PauseMenuManager.IsPausedOrJustResumed) return;
+
+        // Run only where the chase below asks for it: the ledge, recovery and
+        // grab branches return early and used to leave the CPU running.
+        character.SetRunHeld(false);
 
         // Grabbed or dazed after a shield break: mash buttons to get out,
         // faster on Hard, like a player would.
