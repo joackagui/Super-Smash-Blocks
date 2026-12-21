@@ -718,8 +718,9 @@ public class GameManager : MonoBehaviour
         finalKnockoutRoutine = null;
         winnerLocked = true;
 
-        // Smash's "GAME!" call on the match-ending KO.
-        ShowBanner("GAME!", new Color(1f, 0.95f, 0.75f, 1f), 1.6f, 130f);
+        // Smash's "GAME!" call on the match-ending KO: flash, dark band, letters slam in.
+        GameSplash.Show("GAME!", 1.8f);
+        MusicManager.Instance?.PlayMenuSelect();
 
         PauseMenuManager.SetPauseDisabled(true);
         SetFightInputState(false);

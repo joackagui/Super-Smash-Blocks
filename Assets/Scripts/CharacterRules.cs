@@ -264,6 +264,11 @@ public partial class Character
         {
             speed = GetFrameDataSpeed();
         }
+        else if (smashPhysics && isGrounded && isWalking && rb != null && walkSpeed > 0f)
+        {
+            // One walk cycle for both: it plays faster while running so the legs keep up.
+            speed = Mathf.Clamp(Mathf.Abs(rb.linearVelocity.x) / walkSpeed, 0.6f, 1.7f);
+        }
 
         animator.speed = previousAnimatorSpeed * speed;
     }

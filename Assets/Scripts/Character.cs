@@ -299,6 +299,7 @@ public partial class Character : MonoBehaviour
         TrackDownHeld(direction);
         TrackFastFallTap(direction);
         TrackSdiInput(direction);
+        TrackRunTap(direction);
 
         if (onRevivalPlatform && !isDead && (Mathf.Abs(direction.x) > 0.3f || direction.y < -0.5f))
         {
@@ -423,7 +424,7 @@ public partial class Character : MonoBehaviour
             return;
         }
 
-        if (isGrounded && Mathf.Abs(moveInput.x) >= dashAttackInputThreshold && ExecuteDashAttack()) return;
+        if (isGrounded && IsSmashRunning && Mathf.Abs(moveInput.x) >= dashAttackInputThreshold && ExecuteDashAttack()) return;
 
         ExecuteAttack1();
     }
@@ -1365,6 +1366,14 @@ private IEnumerator HitFlashCoroutine()
             float heightOverlap = Mathf.Min(myTop, otherTop) - Mathf.Max(myBottom, otherBottom);
             float smallerHeight = Mathf.Max(0.01f, Mathf.Min(myTop - myBottom, otherTop - otherBottom));
             bool sameHeight = heightOverlap >= smallerHeight * pushBoxHeightOverlap;
+
+            if (other.grabbedBy == this || grabbedBy == other)
+            {
+                // A grab holds them together and throws move one round the other: no pushing,
+                // and the side is whatever it is when they let go.
+                pushBoxSides[other] = Mathf.Abs(dx) > 0.001f ? Mathf.Sign(dx) : 1f;
+                continue;
+            }
 
             bool blocking = iCanBlock && sameHeight && !other.isDead && !other.isDodging
                 && other.blockOtherFighters

@@ -5,32 +5,38 @@ using UnityEngine;
 // at ±15) and Smash runs at 60 frames a second, so:
 //   speed (units per frame) x 11.25 = game units per second
 //   acceleration (units per frame²) x 675 = game units per second²
+// Gravity, fall speeds and jump heights use those numbers as they are. Walking, running and
+// air drift felt far too fast at that size, so they keep Mario's proportions (walk : dash :
+// run : air = 1.155 : 1.936 : 1.76 : 1.208) at about half the speed.
+// Left/Right walks; tapping a direction twice runs (like a Smash dash).
 // Turn "Smash Physics" off on the Character component to get the old movement back.
 public partial class Character
 {
     [Header("Smash physics (Mario's numbers, converted)")]
     [Tooltip("Smash movement: dash and run, traction, air drift, Smash gravity, fall speed and jump heights. Off = the old movement.")]
     [SerializeField] private bool smashPhysics = true;
-    [Tooltip("Walking speed (m/s) when a control stick is only half tilted. Mario: 1.155 per frame = 13.")]
-    [SerializeField] private float walkSpeed = 13f;
-    [Tooltip("How far the stick must tilt to run instead of walk. A keyboard always runs.")]
+    [Tooltip("Walking speed (m/s) with Left or Right held. Mario's walk (1.155 per frame) at the game's scale.")]
+    [SerializeField] private float walkSpeed = 6.5f;
+    [Tooltip("A control stick tilted less than this walks more slowly. Running always needs a double tap.")]
     [SerializeField] private float walkStickThreshold = 0.7f;
-    [Tooltip("Speed (m/s) of the quick dash that starts every run. Mario: 1.936 per frame = 21.8.")]
-    [SerializeField] private float initialDashSpeed = 21.8f;
+    [Tooltip("Tap Left or Right twice within this time (s) to run. Keep the second tap held to keep running.")]
+    [SerializeField] private float runDoubleTapWindow = 0.25f;
+    [Tooltip("Speed (m/s) of the quick dash that starts every run. Mario's dash is 1.68 times his walk.")]
+    [SerializeField] private float initialDashSpeed = 11f;
     [Tooltip("How long the initial dash lasts (s). Turning back during it dashes the other way at once (dash dancing).")]
     [SerializeField] private float initialDashTime = 0.18f;
-    [Tooltip("Running speed (m/s). Mario: 1.76 per frame = 19.8.")]
-    [SerializeField] private float runSpeed = 19.8f;
+    [Tooltip("Running speed (m/s). Mario's run is 1.52 times his walk.")]
+    [SerializeField] private float runSpeed = 10f;
     [Tooltip("How quickly the run reaches its speed (m/s²).")]
-    [SerializeField] private float runAcceleration = 90f;
-    [Tooltip("How quickly a fighter on the ground slows down (m/s²). Mario: 0.102 per frame² = 69.")]
-    [SerializeField] private float groundTraction = 69f;
-    [Tooltip("Top air speed (m/s). Mario: 1.208 per frame = 13.6.")]
-    [SerializeField] private float airSpeed = 13.6f;
-    [Tooltip("How quickly the fighter drifts toward the held direction in the air (m/s²). Mario: 0.08 per frame² = 54.")]
-    [SerializeField] private float airAcceleration = 54f;
-    [Tooltip("How quickly air speed fades with nothing held (m/s²). Mario: 0.015 per frame² = 10.")]
-    [SerializeField] private float airFriction = 10f;
+    [SerializeField] private float runAcceleration = 60f;
+    [Tooltip("How quickly a fighter on the ground slows down (m/s²).")]
+    [SerializeField] private float groundTraction = 45f;
+    [Tooltip("Top air speed (m/s). Mario's air speed is about his walk speed.")]
+    [SerializeField] private float airSpeed = 6.8f;
+    [Tooltip("How quickly the fighter drifts toward the held direction in the air (m/s²).")]
+    [SerializeField] private float airAcceleration = 27f;
+    [Tooltip("How quickly air speed fades with nothing held (m/s²).")]
+    [SerializeField] private float airFriction = 5f;
     [Tooltip("Gravity on the fighter (m/s²). Mario: 0.087 per frame² = 58.7. Projectiles keep Unity's gravity.")]
     [SerializeField] private float smashGravity = 58.7f;
     [Tooltip("Top falling speed (m/s). Mario: 1.5 per frame = 16.9.")]
@@ -54,7 +60,7 @@ public partial class Character
     [Tooltip("Aerials thrown out of a short hop do this much damage (Smash: 0.85).")]
     [SerializeField] private float shortHopAerialDamage = 0.85f;
     [Tooltip("The horizontal speed a jump keeps from running is limited to this (m/s).")]
-    [SerializeField] private float jumpMaxCarrySpeed = 14f;
+    [SerializeField] private float jumpMaxCarrySpeed = 10f;
 
     [Header("Smash launches")]
     [Tooltip("Strong hits fly faster and stop sharply (Smash Ultimate's launch speed-up above 32 frames of hitstun).")]
@@ -71,6 +77,11 @@ public partial class Character
     private float dashStartTime = -1f;
     private int dashDirection = 0;
     private bool isRunning = false;
+    private bool runRequested = false;
+    private bool cpuRunHeld = false;
+    private int runTapDirection = 0;
+    private float runTapTime = -999f;
+    private int runTapLastSign = 0;
     private bool fastFalling = false;
     private float downTapTime = -999f;
     private bool downHeldLastMove = false;
@@ -252,12 +263,14 @@ public partial class Character
 
             int dir = x > 0f ? 1 : -1;
 
-            if (ax < walkStickThreshold)
+            if (!runRequested && !cpuRunHeld)
             {
+                // Walking. A full run let go of slows down with traction; a walk speeds up quickly.
                 isRunning = false;
                 dashStartTime = -1f;
-                float walkTarget = dir * walkSpeed * Mathf.Clamp01(ax / walkStickThreshold);
-                return Mathf.MoveTowards(vx, walkTarget, groundTraction * 2f * dt);
+                float walkTarget = dir * walkSpeed * (ax < walkStickThreshold ? Mathf.Clamp01(ax / walkStickThreshold) : 1f);
+                bool slowingDown = Mathf.Abs(vx) > Mathf.Abs(walkTarget) || Mathf.Sign(vx) != dir;
+                return Mathf.MoveTowards(vx, walkTarget, groundTraction * (slowingDown ? 1f : 2f) * dt);
             }
 
             bool inDash = dashStartTime >= 0f && Time.time - dashStartTime < initialDashTime;
@@ -295,6 +308,48 @@ public partial class Character
 
         return Mathf.MoveTowards(vx, 0f, airFriction * dt);
     }
+
+    // Double tap Left or Right to run: press, let go, press the same way again within
+    // runDoubleTapWindow. The run lasts while the direction stays held; pressing the other
+    // way without letting go keeps running (the fighter skids round). Letting go walks again.
+    private void TrackRunTap(Vector2 direction)
+    {
+        int xSign = direction.x > 0.5f ? 1 : (direction.x < -0.5f ? -1 : 0);
+
+        if (xSign == 0)
+        {
+            runRequested = false;
+        }
+        else if (xSign != runTapLastSign)
+        {
+            if (runTapLastSign != 0 && runRequested)
+            {
+                // Straight from one direction to the other while running: keep running.
+            }
+            else if (runTapLastSign == 0 && xSign == runTapDirection && Time.time - runTapTime <= runDoubleTapWindow)
+            {
+                runRequested = true;
+                runTapDirection = 0;
+                runTapTime = -999f;
+            }
+            else
+            {
+                runRequested = false;
+                runTapDirection = xSign;
+                runTapTime = Time.time;
+            }
+        }
+
+        runTapLastSign = xSign;
+    }
+
+    // The CPU has no double tap: it asks to run while it has a long way to go.
+    public void SetRunHeld(bool run)
+    {
+        cpuRunHeld = run;
+    }
+
+    private bool IsSmashRunning => smashPhysics ? isRunning : true;
 
     private bool IsInJumpSquat => genericJumpSquatEnd > 0f || jumpSquatEndTime > 0f;
 
@@ -379,6 +434,7 @@ public partial class Character
     {
         dashStartTime = -1f;
         isRunning = false;
+        runRequested = false;
         fastFalling = false;
         genericJumpSquatEnd = -1f;
         shortHopAerials = false;
