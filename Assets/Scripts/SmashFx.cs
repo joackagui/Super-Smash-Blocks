@@ -8,6 +8,7 @@ public static class SmashFx
 {
     private static Material lineMaterial;
     private static Material brickMaterial;
+    private static Mesh revivalStudMesh;
 
     private static Material LineMaterial
     {
@@ -176,18 +177,31 @@ public static class SmashFx
 
     // ---- Revival platform ----
 
+    // A 4-wide LEGO plate: 4 studs across its depth and as many as fit along its
+    // length, with real LEGO stud proportions (see LegoStuds).
     public static GameObject CreateRevivalPlatform(Vector3 feet, Color color)
     {
+        const int across = 4;
+        const int along = 7;
+        const float pitch = 0.35f;
         Color brick = new Color(color.r, color.g, color.b, 1f);
-        GameObject go = MakePiece(PrimitiveType.Cube, feet - Vector3.up * 0.15f, new Vector3(2.4f, 0.3f, 1.4f), brick, false);
+        Vector3 size = new Vector3(along * pitch, 0.3f, across * pitch);
+        GameObject go = MakePiece(PrimitiveType.Cube, feet - Vector3.up * size.y * 0.5f, size, brick, false);
         go.name = "RevivalPlatform";
-        // Studs on top, like a LEGO plate.
-        for (int i = 0; i < 4; i++)
+
+        Renderer r = go.GetComponent<Renderer>();
+        GameObject studs = new GameObject("Studs");
+        studs.transform.SetParent(go.transform, false);
+        studs.transform.localPosition = new Vector3(0f, 0.5f, 0f);
+        studs.transform.localScale = new Vector3(1f / size.x, 1f / size.y, 1f / size.z);
+        if (revivalStudMesh == null) revivalStudMesh = LegoStuds.BuildStudGrid(along, across, pitch, 0.6f, 0.2125f, 20, true);
+        studs.AddComponent<MeshFilter>().sharedMesh = revivalStudMesh;
+        MeshRenderer sr = studs.AddComponent<MeshRenderer>();
+        if (r != null)
         {
-            GameObject stud = MakePiece(PrimitiveType.Cylinder, Vector3.zero, Vector3.one, brick, false);
-            stud.transform.SetParent(go.transform, false);
-            stud.transform.localPosition = new Vector3(-0.375f + i * 0.25f, 0.6f, 0f);
-            stud.transform.localScale = new Vector3(0.12f, 0.35f, 0.21f);
+            sr.sharedMaterial = r.sharedMaterial;
+            sr.shadowCastingMode = r.shadowCastingMode;
+            sr.receiveShadows = r.receiveShadows;
         }
         return go;
     }
