@@ -486,6 +486,10 @@ public partial class Character
         return HeldDirection.Neutral;
     }
 
+    // In the first or second jab (the third ends the combo).
+    public bool IsInJabChain => smashMovesetReady && isAttacking
+        && (currentMove == SmashMove.Jab1 || currentMove == SmashMove.Jab2);
+
     private void StartJab()
     {
         int step = (jabStep > 0 && jabStep < 3 && Time.time <= jabChainUntil) ? jabStep + 1 : 1;

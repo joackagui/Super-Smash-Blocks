@@ -882,8 +882,10 @@ public partial class Character
         if (pendingThrow == ThrowKind.Back && victim.rb != null && rb != null)
         {
             Vector3 p = victim.rb.position;
-            p.x = rb.position.x - facing * 0.9f;
+            // Far enough that the push boxes don't overlap.
+            p.x = rb.position.x - facing * Mathf.Max(0.9f, pushBoxHalfWidth + victim.pushBoxHalfWidth + 0.05f);
             victim.rb.position = p;
+            victim.pushBoxSides[this] = -facing; // it's behind now, so it isn't pushed back through
         }
 
         victim.ReleaseFromGrab(0f);

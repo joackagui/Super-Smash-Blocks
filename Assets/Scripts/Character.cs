@@ -725,7 +725,8 @@ public partial class Character : MonoBehaviour
         launchAirSteer = 0f;
 
         // Hitlag: both fighters freeze for a moment so the hit feels heavy.
-        float hitlag = CalculateHitlag(damage);
+        // The first two jabs barely freeze, so the combo flows into its last hit.
+        float hitlag = CalculateHitlag(damage) * (hit.attacker != null && hit.attacker.IsInJabChain ? 0.3f : 1f);
         BeginHitlag(hitlag);
         if (hit.attacker != null && hit.attackerFreezes && hit.attacker != this)
         {
@@ -803,7 +804,10 @@ public partial class Character : MonoBehaviour
             }
         }
 
-        hitlagEndTime = Mathf.Max(hitlagEndTime, Time.time + duration);
+        float newEnd = Mathf.Max(hitlagEndTime, Time.time + duration);
+        // The frozen time doesn't count against the window for the next jab.
+        if (jabChainUntil >= Time.time) jabChainUntil += newEnd - Mathf.Max(hitlagEndTime, Time.time);
+        hitlagEndTime = newEnd;
         ApplyAnimatorSpeed();
     }
 
@@ -1384,10 +1388,11 @@ private IEnumerator HitFlashCoroutine()
             float smallerHeight = Mathf.Max(0.01f, Mathf.Min(myTop - myBottom, otherTop - otherBottom));
             bool sameHeight = heightOverlap >= smallerHeight * pushBoxHeightOverlap;
 
-            if (other.grabbedBy == this || grabbedBy == other)
+            if (other.grabbedBy == this || grabbedBy == other || grabPhase == GrabPhase.Throwing)
             {
-                // A grab holds them together and throws move one round the other: no pushing,
-                // and the side is whatever it is when they let go.
+                // A grab holds them together and throws move one round the other: no pushing
+                // (the thrower stays put until the throw ends), and the side is whatever
+                // it is when they let go.
                 pushBoxSides[other] = Mathf.Abs(dx) > 0.001f ? Mathf.Sign(dx) : 1f;
                 continue;
             }
@@ -1430,6 +1435,7 @@ private IEnumerator HitFlashCoroutine()
             }
         }
 
+        if (grabPhase == GrabPhase.Throwing) vel.x = 0f;
         rb.linearVelocity = vel;
     }
 

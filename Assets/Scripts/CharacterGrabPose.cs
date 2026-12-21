@@ -179,7 +179,7 @@ public partial class Character
                 if (t < r)
                 {
                     float k = EaseInOut(t / r);
-                    spin = 180f * k * FacingDirection;
+                    spin = 540f * k * FacingDirection; // one full spin, then the turn to throw
                     arms = Mathf.Lerp(hold, 100f, k);
                     lean = Mathf.Lerp(6f, -8f, k);
                 }
