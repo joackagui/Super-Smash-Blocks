@@ -174,6 +174,16 @@ public class CameraController : MonoBehaviour
     private Vector3 ApplyZoomAndShake(Vector3 position, Quaternion rotation)
     {
         float now = Time.unscaledTime;
+
+        // Paused: the zoom and the shake wait where they are (they run on real
+        // time, so they used to keep playing behind the pause menu).
+        bool paused = PauseMenuManager.IsPaused;
+        if (paused)
+        {
+            float d = Time.unscaledDeltaTime;
+            if (now < zoomEndTime) { zoomStartTime += d; zoomEndTime += d; }
+            if (now < shakeEndTime) shakeEndTime += d;
+        }
         if (now < zoomEndTime)
         {
             float t = Mathf.InverseLerp(zoomStartTime, zoomEndTime, now);
@@ -184,7 +194,7 @@ public class CameraController : MonoBehaviour
             position = Vector3.Lerp(position, close, weight);
         }
 
-        if (now < shakeEndTime)
+        if (now < shakeEndTime && !paused)
         {
             float k = (shakeEndTime - now) / Mathf.Max(0.01f, shakeDuration);
             Vector2 r = Random.insideUnitCircle * shakeAmplitude * k;

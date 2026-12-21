@@ -117,14 +117,32 @@ public class ControlsSceneManager : MonoBehaviour
 
     private void OnEnable()
     {
+        RouteDevices();
+        InputSystem.onDeviceChange += OnDeviceChange;
         BindAction(continueAction, OnContinuePerformed);
         BindAction(returnAction, OnReturnPerformed);
     }
 
     private void OnDisable()
     {
+        InputSystem.onDeviceChange -= OnDeviceChange;
         UnbindAction(continueAction, OnContinuePerformed);
         UnbindAction(returnAction, OnReturnPerformed);
+    }
+
+    // Enter / Escape on the keyboard and Player 1's controller only, like the
+    // other menus: any controller used to count, so in single player Player 2's
+    // controller could start the fight.
+    private void RouteDevices()
+    {
+        PlayerInputDeviceRouter.AssignSharedKeyDevices(continueAction, Player.PlayerSlot.Player1);
+        PlayerInputDeviceRouter.AssignSharedKeyDevices(returnAction, Player.PlayerSlot.Player1);
+    }
+
+    private void OnDeviceChange(InputDevice device, InputDeviceChange change)
+    {
+        if (device is Gamepad || device is Keyboard)
+            RouteDevices();
     }
 
     private static void BindAction(InputActionReference r, System.Action<InputAction.CallbackContext> cb)

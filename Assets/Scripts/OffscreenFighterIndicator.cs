@@ -89,7 +89,9 @@ public class OffscreenFighterIndicator : MonoBehaviour
         RemoveStaleBubbles();
 
         IReadOnlyList<Character> fighters = controller.Characters;
-        bool hideAll = controller.IsIntroActive;
+        // Hidden during the intro, and while paused (the bubbles used to draw on
+        // top of the pause menu).
+        bool hideAll = controller.IsIntroActive || PauseMenuManager.IsPaused;
 
         for (int i = 0; i < fighters.Count; i++)
         {

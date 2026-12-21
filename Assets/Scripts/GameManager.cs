@@ -262,6 +262,23 @@ public class GameManager : MonoBehaviour
         if (scene.name == FightSceneName)
         {
             InitializeFightScene(scene);
+            return;
+        }
+
+        // Left the fight (for example Back to menu from the pause menu): this
+        // object outlives the scene, so stop anything the match still had
+        // going. The last-KO window used to finish on the main menu and show
+        // "GAME!" there.
+        ResetEndOfMatchState();
+        if (fightIntroRoutine != null)
+        {
+            StopCoroutine(fightIntroRoutine);
+            fightIntroRoutine = null;
+        }
+        if (victoryRoutine != null)
+        {
+            StopCoroutine(victoryRoutine);
+            victoryRoutine = null;
         }
     }
 
@@ -302,6 +319,15 @@ public class GameManager : MonoBehaviour
             {
                 player2.character.EnableCombatConstraints();
             }
+        }
+
+        // Put the camera in its intro shot right away: the intro waits a frame
+        // before starting, and in that frame the camera used to frame the
+        // fighters, then cut to the intro.
+        if (fightCameraController != null)
+        {
+            fightCameraController.SetIntroActive(true);
+            fightCameraController.SetIntroPose(FightIntroCameraPosition, FightIntroPlayer1Rotation);
         }
 
         if (fightIntroRoutine != null)
@@ -716,6 +742,7 @@ public class GameManager : MonoBehaviour
 
         firstFinalKnockoutPlayer = null;
         finalKnockoutRoutine = null;
+        if (SceneManager.GetActiveScene().name != FightSceneName) yield break;
         winnerLocked = true;
 
         // Smash's "GAME!" call on the match-ending KO: flash, dark band, letters slam in.

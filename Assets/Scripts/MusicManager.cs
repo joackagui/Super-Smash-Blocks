@@ -266,10 +266,12 @@ public class MusicManager : MonoBehaviour
 
     public void StopMusic() { musicSource.Stop(); }
 
-    public void PlayMenuMove()   { if (menuMoveClip   != null) sfxSource.PlayOneShot(menuMoveClip,   sfxVolume); }
-    public void PlayMenuSelect() { if (menuSelectClip != null) sfxSource.PlayOneShot(menuSelectClip, sfxVolume); }
-    public void PlayMenuBack()   { if (menuBackClip   != null) sfxSource.PlayOneShot(menuBackClip,   sfxVolume); }
-    public void PlayMenuError()  { if (menuErrorClip  != null) sfxSource.PlayOneShot(menuErrorClip,  sfxVolume); }
-    public void PlayCharacterDeath(){ if (deathClip != null) sfxSource.PlayOneShot(deathClip, sfxVolume); }
-    public void PlayCharacterRespawn(){ if (respawnClip != null) sfxSource.PlayOneShot(respawnClip, sfxVolume); }
+    // The sound effects source already plays at sfxVolume (set in Update), so the
+    // clips play at full scale here: passing sfxVolume again squared it.
+    public void PlayMenuMove()   { if (menuMoveClip   != null) sfxSource.PlayOneShot(menuMoveClip); }
+    public void PlayMenuSelect() { if (menuSelectClip != null) sfxSource.PlayOneShot(menuSelectClip); }
+    public void PlayMenuBack()   { if (menuBackClip   != null) sfxSource.PlayOneShot(menuBackClip); }
+    public void PlayMenuError()  { if (menuErrorClip  != null) sfxSource.PlayOneShot(menuErrorClip); }
+    public void PlayCharacterDeath(){ if (deathClip != null) sfxSource.PlayOneShot(deathClip); }
+    public void PlayCharacterRespawn(){ if (respawnClip != null) sfxSource.PlayOneShot(respawnClip); }
 }

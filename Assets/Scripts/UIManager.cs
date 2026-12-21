@@ -154,11 +154,13 @@ public class UIManager : MonoBehaviour
             if (platforms[i] == null)
                 continue;
 
+            // .materials makes copies for this renderer: free them with it.
             Material[] mats = platforms[i].materials;
 
             for (int j = 0; j < mats.Length; j++)
             {
                 mats[j].color = selectedColor;
+                OwnedMaterials.Own(platforms[i].gameObject, mats[j]);
             }
         }
     }

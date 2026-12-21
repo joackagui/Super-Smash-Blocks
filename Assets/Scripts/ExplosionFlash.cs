@@ -36,7 +36,12 @@ public class ExplosionFlash : MonoBehaviour
         flash.duration = Mathf.Max(0.05f, duration);
         flash.startTime = Time.time;
         flash.flashRenderer = go.GetComponent<Renderer>();
-        if (flash.flashRenderer != null) flash.flashRenderer.material.color = flash.baseColor;
+        if (flash.flashRenderer != null)
+        {
+            // .material makes a copy for this flash; free it with the flash.
+            flash.flashRenderer.material.color = flash.baseColor;
+            OwnedMaterials.Own(go, flash.flashRenderer.material);
+        }
         go.transform.localScale = Vector3.one * flash.maxSize * 0.3f;
     }
 

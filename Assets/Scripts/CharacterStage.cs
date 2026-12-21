@@ -1033,7 +1033,7 @@ public partial class Character
         }
         ledgeIntangibleUntil = -1f;
         if (getupSafe > 0f) StartTimedInvulnerability(climbDuration * getupSafe);
-        else { CancelTimedInvulnerability(); isInvulnerable = false; }
+        else EndTimedInvulnerabilityNow();
         PlayLedgeAnimation(false);
     }
 
@@ -1096,8 +1096,7 @@ public partial class Character
     {
         if (ledgeIntangibleUntil > 0f && Time.time < ledgeIntangibleUntil)
         {
-            CancelTimedInvulnerability();
-            isInvulnerable = false;
+            EndTimedInvulnerabilityNow();
         }
         ledgeIntangibleUntil = -1f;
     }

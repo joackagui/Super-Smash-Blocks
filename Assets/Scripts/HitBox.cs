@@ -134,6 +134,7 @@ public class Hitbox : MonoBehaviour
         if (!CanHitTarget(target)) return;
 
         if (hitTargets.Contains(target)) return;
+        if (ownerCharacter.WasHitThisActivation(target)) return;
 
         float damage = hitboxType == HitboxType.Hand ? HAND_DAMAGE : FOOT_DAMAGE;
 
@@ -167,6 +168,7 @@ public class Hitbox : MonoBehaviour
         if (target.TakeHit(hit))
         {
             hitTargets.Add(target);
+            ownerCharacter.MarkHitThisActivation(target);
         }
     }
 
@@ -232,6 +234,9 @@ public class Hitbox : MonoBehaviour
             // and neither do pickups or other non-solid triggers.
             if (hitCharacter == ownerCharacter) continue;
             if (hitCharacter == null && hit.collider.isTrigger) continue;
+            // Soft platforms can be jumped and attacked through: an up air from
+            // below or a down air onto someone under one used to whiff.
+            if (hitCharacter == null && hit.collider.CompareTag("Platform")) continue;
 
             if (hit.distance < closestDistance)
             {

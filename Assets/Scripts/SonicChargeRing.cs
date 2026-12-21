@@ -19,7 +19,9 @@ public class SonicChargeRing : MonoBehaviour
         ring.owner = owner;
         ring.color = color;
         ring.maxRadius = maxRadius;
-        ring.line = SonicWave.MakeLine(go.transform, "Ring", POINTS + 1, 0.08f, SonicWave.MakeLineMaterial());
+        Material ringMaterial = SonicWave.MakeLineMaterial();
+        OwnedMaterials.Own(go, ringMaterial);
+        ring.line = SonicWave.MakeLine(go.transform, "Ring", POINTS + 1, 0.08f, ringMaterial);
         ring.Follow();
         return ring;
     }

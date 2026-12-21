@@ -108,6 +108,7 @@ public class NavMeshEnemyAI : MonoBehaviour
 
     private EnemyDifficulty currentDifficulty = EnemyDifficulty.Normal;
     private float targetInReachSince = -1f;
+    private float nextMashTime;
 
     private void Awake()
     {
@@ -230,6 +231,18 @@ public class NavMeshEnemyAI : MonoBehaviour
         // Time stands still while paused, so every cooldown check would pass each
         // frame and the CPU would store jumps and attacks that fire on resume.
         if (PauseMenuManager.IsPausedOrJustResumed) return;
+
+        // Grabbed or dazed after a shield break: mash buttons to get out,
+        // faster on Hard, like a player would.
+        if (character.IsGrabbed || character.IsDizzy)
+        {
+            if (Time.time >= nextMashTime)
+            {
+                character.MashInput();
+                nextMashTime = Time.time + (currentDifficulty == EnemyDifficulty.Hard ? 0.08f : 0.18f);
+            }
+            return;
+        }
 
         ResolveTarget();
 
@@ -376,6 +389,15 @@ public class NavMeshEnemyAI : MonoBehaviour
             targetFeetY < myFeetY - platformDropHeight &&
             Mathf.Abs(deltaX) < platformDropMaxDistance;
 
+        // Decide whether to stop for an attack before moving, so Move is called
+        // once per frame. Calling it twice (walk, then stop) looked like a fresh
+        // direction every frame, which gave the CPU a hitlag nudge (SDI) on every
+        // frame it was hit and restarted its run every frame.
+        float reach = 0f;
+        bool targetInReach = !retreating && !escapingHead && !returningToPlatform && target != null && IsInAttackReach(target, out reach);
+        if (targetInReach && (reach <= closeEnoughToStop || heartTarget != null))
+            moveX = 0f;
+
         character.SetRunHeld(!retreating && !escapingHead && Mathf.Abs(deltaX) > runDistance);
         character.Move(new Vector2(moveX, 0f));
         if (dropThrough) character.DropThroughPlatform();
@@ -387,13 +409,12 @@ public class NavMeshEnemyAI : MonoBehaviour
         }
 
         // Attack the player whenever they are within reach, even while going for a heart.
-        if (!retreating && !escapingHead && !returningToPlatform && target != null && IsInAttackReach(target, out float reach))
+        if (targetInReach)
         {
             if (targetInReachSince < 0f) targetInReachSince = Time.time;
 
-            // Keep closing in until touching, so short punches still connect.
-            if (reach <= closeEnoughToStop || heartTarget != null)
-                character.Move(Vector2.zero);
+            // Keep closing in until touching, so short punches still connect
+            // (the stop itself is decided above, before Move).
             character.FaceTowards(GetBodyCenter(target).x);
 
             if (Time.time >= targetInReachSince + reactionTime)
@@ -623,15 +644,31 @@ public class NavMeshEnemyAI : MonoBehaviour
 
         float deltaX = targetX - feet.x;
         float moveX = Mathf.Abs(deltaX) > 0.1f ? Mathf.Sign(deltaX) : 0f;
-        character.Move(new Vector2(moveX, 0f));
-
-        if (!character.CanAcceptActions || Time.time < nextJumpTime) return;
 
         // Only jump while beside the stage: over it there is nothing to recover
         // from, and under it a jump would hit the stage's underside.
         bool besideStage = feet.x < platformMinX - halfWidth || feet.x > platformMaxX + halfWidth;
         bool lowEnough = feet.y < platformTopY + recoveryJumpMargin;
         bool falling = body == null || body.linearVelocity.y <= 0.5f;
+        bool canAct = character.CanAcceptActions && Time.time >= nextJumpTime;
+
+        // Both jumps spent: hold up toward the stage and press Special for the up
+        // special, like a player recovering. Up and the direction go in the same
+        // Move call, so the special reads them.
+        bool useUpSpecial = canAct && besideStage && lowEnough && falling
+            && character.JumpsRemaining <= 0 && character.HasSmashUpSpecial && !character.IsHelpless;
+
+        float towardStage = onRightSide ? -1f : 1f;
+        character.Move(useUpSpecial ? new Vector2(towardStage, 1f) : new Vector2(moveX, 0f));
+
+        if (!canAct) return;
+
+        if (useUpSpecial)
+        {
+            character.Attack2();
+            nextJumpTime = Time.time + jumpCooldown;
+            return;
+        }
 
         if (besideStage && lowEnough && falling)
         {

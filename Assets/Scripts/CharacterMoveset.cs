@@ -213,6 +213,9 @@ public partial class Character
 
     public bool IsHelpless => isHelpless;
 
+    // True for fighters whose Special + Up is a recovery move (the Smash moveset).
+    public bool HasSmashUpSpecial => smashMovesetReady;
+
     // Hitboxes of these moves can hit above or behind the fighter.
     public bool HitsInAnyDirection => smashMovesetReady && IsMovesetStateActive();
 
@@ -587,6 +590,8 @@ public partial class Character
         if (!isGrounded && !sideSpecialAirUsed && rb != null)
         {
             sideSpecialAirUsed = true;
+            // A fast fall would pin the fall speed and cancel the little hop.
+            fastFalling = false;
             Vector3 v = rb.linearVelocity;
             v.y = Mathf.Max(v.y, sideSpecialAirHop);
             rb.linearVelocity = v;
@@ -595,6 +600,9 @@ public partial class Character
 
     private void StartUpSpecial()
     {
+        // A fast fall would keep forcing the fighter down at full speed and turn
+        // the rise into a dive (the only reset was landing or a jump).
+        fastFalling = false;
         isHelpless = true;
         isGrounded = false;
         noGroundSince = -1f;
@@ -628,7 +636,10 @@ public partial class Character
     // Animation event of the DownSpecial clip: the sound wave leaves from Batman's hands.
     public void FireSonicPush()
     {
-        if (isDead) return;
+        // Only from the down special itself: an interrupted clip's event could
+        // still fire the wave while Batman was flinching or held.
+        if (isDead || isKnockbackControlLocked || isHurt || grabbedBy != null || isDizzy) return;
+        if (currentMove != SmashMove.DownSpecial) return;
 
         int facing = FacingDirection;
         Vector3 origin = transform.position + Vector3.up * 1.6f + Vector3.right * facing * 0.9f;

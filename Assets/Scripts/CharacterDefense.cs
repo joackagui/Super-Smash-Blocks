@@ -242,6 +242,10 @@ public partial class Character
             v.x = 0f;
             v.y = JumpVelocity(fullHopHeight * 0.6f);
             rb.linearVelocity = v;
+            // Broken by a hit, the fighter is frozen in hitlag, which puts back the
+            // speed it had before the hit when it ends: give the pop-up to that too,
+            // or the fighter never left the floor.
+            if (isInHitlag) velocityBeforeHitlag = v;
         }
         SmashFx.ShieldBreak(GetBodyCenter(), GetShieldColor());
         CameraController.ShakeAll(0.25f, 0.3f);

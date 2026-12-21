@@ -44,6 +44,8 @@ public partial class Character
     private bool onRevivalPlatform = false;
     private float revivalPlatformEnd = -1f;
     private Vector3 revivalPosition;
+    // False until the player lets go of the direction they held when they respawned.
+    private bool revivalInputReleased;
 
     // ---- Stale moves ----
 
@@ -280,6 +282,7 @@ public partial class Character
     {
         if (rb == null) return;
         onRevivalPlatform = true;
+        revivalInputReleased = false;
         revivalPlatformEnd = Time.time + revivalMaxStay;
         revivalPosition = rb.position;
         isGrounded = true;
@@ -336,7 +339,7 @@ public partial class Character
         noGroundSince = -1f;
 
         StopRespawnBlink();
-        StartTimedInvulnerability(revivalInvincibleAfter);
+        StartRespawnInvulnerability(revivalInvincibleAfter);
         StartRespawnBlink(revivalInvincibleAfter);
 
         if (revivalPlatformObject != null)

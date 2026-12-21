@@ -49,8 +49,10 @@ public static class SmashFx
             Material m = transparent ? LineMaterial : BrickMaterial;
             if (m != null)
             {
-                r.material = new Material(m);
-                SetColor(r.material, color);
+                Material own = new Material(m);
+                r.material = own;
+                SetColor(own, color);
+                OwnedMaterials.Own(go, own);
             }
         }
         return go;

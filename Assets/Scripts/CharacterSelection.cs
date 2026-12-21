@@ -75,6 +75,7 @@ public class CharacterSelection : MonoBehaviour
     // deselect in the same frame wins and the back press is ignored.
     private bool backRequested;
     private int lastDeselectFrame = -1;
+    private int lastSelectFrame = -1;
 
     private TextMeshProUGUI[] difficultyTexts;
     private Vector3[] difficultyBaseScales;
@@ -308,8 +309,11 @@ public class CharacterSelection : MonoBehaviour
     {
         if (isTransitioning) return;
 
+        // On a controller the choose button is also the back button: a press
+        // that chooses must not also take the choice back (see Update).
         if (isDifficultySelectionActive)
         {
+            lastSelectFrame = Time.frameCount;
             ConfirmDifficulty();
             return;
         }
@@ -318,6 +322,7 @@ public class CharacterSelection : MonoBehaviour
         {
             if (IsBlockedSelection(player2Position)) return;
 
+            lastSelectFrame = Time.frameCount;
             isChoosingCpuFighter = false;
             player2Selected = true;
             MusicManager.Instance?.PlayMenuSelect();
@@ -333,6 +338,7 @@ public class CharacterSelection : MonoBehaviour
         if (player1Selected) return;
         if (IsBlockedSelection(player1Position)) return;
 
+        lastSelectFrame = Time.frameCount;
         player1Selected = true;
         MusicManager.Instance?.PlayMenuSelect();
 
@@ -359,6 +365,7 @@ public class CharacterSelection : MonoBehaviour
         if (player2Selected) return;
         if (IsBlockedSelection(player2Position)) return;
 
+        lastSelectFrame = Time.frameCount;
         player2Selected = true;
         MusicManager.Instance?.PlayMenuSelect();
 
@@ -468,6 +475,8 @@ public class CharacterSelection : MonoBehaviour
 
         // The same controller button just took back a fighter: that's all it does.
         if (lastDeselectFrame == Time.frameCount) return;
+        // ...or it just chose one (the choose button is the back button on a controller).
+        if (lastSelectFrame == Time.frameCount) return;
 
         if (StepBackInSinglePlayer()) return;
 

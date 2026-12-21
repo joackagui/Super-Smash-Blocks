@@ -28,7 +28,10 @@ public class HeartPickup : MonoBehaviour
     [Header("Visual")]
     [SerializeField] private float hoverAmplitude = 0.25f;
     [SerializeField] private float hoverFrequency = 2f;
-    private float baseY;
+
+    [Tooltip("Seconds a heart can stay stuck off the NavMesh (unable to move) before it disappears, so it can't block new hearts forever.")]
+    [SerializeField] private float stuckLifetime = 5f;
+    private float offNavMeshSince = -1f;
 
     private NavMeshAgent agent;
     private float nextRepathTime;
@@ -76,7 +79,18 @@ public class HeartPickup : MonoBehaviour
     private void Update()
     {
         transform.Rotate(Vector3.up * rotationSpeed * Time.deltaTime, Space.World);
-        if (collected || !agent.isOnNavMesh) return;
+        if (collected) return;
+
+        // Off the NavMesh it can't run away, but it can still be picked up
+        // (it used to freeze for good, and no new heart ever came).
+        if (!agent.isOnNavMesh)
+        {
+            if (offNavMeshSince < 0f) offNavMeshSince = Time.time;
+            if (!TryPickupAny() && Time.time - offNavMeshSince > stuckLifetime)
+                Destroy(gameObject);
+            return;
+        }
+        offNavMeshSince = -1f;
 
         if (Time.time > nextTargetSwitch || currentTarget == null)
         {

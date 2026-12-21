@@ -143,8 +143,23 @@ public class StageSelection : MonoBehaviour
         MoveStage(Vector2Int.right);
     }
 
+    // On a controller the choose button (Attack) and the back button are the
+    // same button, so back waits until Update and gives way to a choice made in
+    // the same frame. They used to race, and back could win.
+    private int lastSelectFrame = -1;
+    private bool backRequested;
+
+    private void Update()
+    {
+        if (!backRequested) return;
+        backRequested = false;
+        if (lastSelectFrame == Time.frameCount) return;
+        GoBack();
+    }
+
     private void OnSelectPerformed(InputAction.CallbackContext context)
     {
+        lastSelectFrame = Time.frameCount;
         if (isTransitioning) return;
 
         string stageName = GetStageName(stagePosition);
@@ -169,6 +184,12 @@ public class StageSelection : MonoBehaviour
     }
 
     private void OnDeselectPerformed(InputAction.CallbackContext context)
+    {
+        if (isTransitioning) return;
+        backRequested = true;
+    }
+
+    private void GoBack()
     {
         if (isTransitioning) return;
 

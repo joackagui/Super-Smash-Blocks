@@ -70,6 +70,7 @@ public class SonicWave : MonoBehaviour
     private void CreateArcs()
     {
         Material material = MakeLineMaterial();
+        OwnedMaterials.Own(gameObject, material);
         for (int i = 0; i < ARC_COUNT; i++)
         {
             arcs[i] = MakeLine(transform, "Arc " + i, ARC_POINTS, 0.14f - i * 0.03f, material);
@@ -122,8 +123,9 @@ public class SonicWave : MonoBehaviour
             if (c == null) continue;
             Character target = c.GetComponentInParent<Character>();
             if (target == null || target == owner || target.IsDead || hit.Contains(target)) continue;
-            hit.Add(target);
-            target.TakeHit(new HitData
+            // Marked only once the hit lands: a refused hit (invincible for a
+            // moment) used to mean this wave never pushed that fighter at all.
+            bool landed = target.TakeHit(new HitData
             {
                 damage = damage,
                 attacker = owner,
@@ -131,8 +133,10 @@ public class SonicWave : MonoBehaviour
                 knockback = push,
                 knockbackMultiplier = 1f,
                 attackerFreezes = false,
-                isProjectile = true
+                isProjectile = true,
+                moveInstance = GetEntityId().GetHashCode()
             });
+            if (landed) hit.Add(target);
         }
     }
 }

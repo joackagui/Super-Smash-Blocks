@@ -115,6 +115,13 @@ public class Joker : Character
         return !(neverSameTwiceInARow && throwables.Length > 1 && i == lastThrowIndex);
     }
 
+    // The match ended while the knife was out of his hand: it's back for the victory pose.
+    protected override void OnLockedForMatchEnd()
+    {
+        showKnifeRoutine = null;
+        if (heldKnife != null) heldKnife.gameObject.SetActive(true);
+    }
+
     private IEnumerator ShowKnifeAgain(float delay)
     {
         yield return new WaitForSeconds(delay);

@@ -449,7 +449,7 @@ MonoBehaviour:
   fadeDuration: 2.4
   textBlinkSpeed: 1.2
   continueAction: {fileID: -4645664107522570380, guid: d69f5cc184bdc4cf9a4ebb857954208a, type: 3}
-  returnAction: {fileID: 0}
+  returnAction: {fileID: -6391677252439560717, guid: d69f5cc184bdc4cf9a4ebb857954208a, type: 3}
   fightSceneName: FightScene
 --- !u!4 &447510415
 Transform:

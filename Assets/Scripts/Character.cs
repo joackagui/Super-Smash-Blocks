@@ -153,6 +153,8 @@ public partial class Character : MonoBehaviour
     private readonly Dictionary<Character, float> pushBoxSides = new Dictionary<Character, float>();
     private float hitstunEndTime = 0f;
     private Character lastAttacker;
+    private bool lastHitWasProjectile;
+    private float lastHitMoveInstance;
     private float lastHitTime = -999f;
 
     private float hitlagEndTime = -1f;
@@ -216,7 +218,6 @@ public partial class Character : MonoBehaviour
     private static readonly int STATE_RANGED_ATTACK_GROUND    = Animator.StringToHash("Base Layer.RangedAttackGround");
     private static readonly int STATE_RANGED_ATTACK_AIR       = Animator.StringToHash("Base Layer.RangedAttackAir");
     private static readonly int STATE_DASH_ATTACK             = Animator.StringToHash("Base Layer.DashAttack");
-    private static readonly int STATE_DEATH                = Animator.StringToHash("Base Layer.Death");
     private static readonly int STATE_GROUND_DODGE         = Animator.StringToHash("Base Layer.GroundDodge");
     private static readonly int STATE_AIR_DODGE            = Animator.StringToHash("Base Layer.AirDodge");
     private static readonly int STATE_HURT                 = Animator.StringToHash("Base Layer.Hurt");
@@ -264,6 +265,9 @@ public partial class Character : MonoBehaviour
 
     public bool IsRangedReady => Time.time >= nextRangedTime;
 
+    // Jumps left before landing (the CPU uses it to know when to up special).
+    public int JumpsRemaining => jumpsRemaining;
+
     public bool IsAttackAnimationActive()
     {
         if (animator == null)
@@ -301,9 +305,13 @@ public partial class Character : MonoBehaviour
         TrackSdiInput(direction);
         TrackRunTap(direction);
 
-        if (onRevivalPlatform && !isDead && (Mathf.Abs(direction.x) > 0.3f || direction.y < -0.5f))
+        // Only a fresh press leaves the respawn platform: a direction still held
+        // from before the KO used to drop the fighter off it on the first frame.
+        bool leavesRevival = Mathf.Abs(direction.x) > 0.3f || direction.y < -0.5f;
+        if (onRevivalPlatform && !isDead)
         {
-            LeaveRevivalPlatform();
+            if (!leavesRevival) revivalInputReleased = true;
+            else if (revivalInputReleased) LeaveRevivalPlatform();
         }
 
         if (isDead || isKnockbackControlLocked)
@@ -535,7 +543,9 @@ public partial class Character : MonoBehaviour
 
     // ---- Helpers for the fighters' ranged attacks ----
 
-    protected bool IsActingFree => !isDead && !isKnockbackControlLocked;
+    // Free to keep a move going (Red Hood's second shot): not KO'd, flinching,
+    // held by a grab, dazed or stopped by the end of the match.
+    protected bool IsActingFree => !isDead && !isKnockbackControlLocked && grabbedBy == null && !isDizzy && !matchEndLocked;
 
     protected void PlaySound(AudioClip clip)
     {
@@ -645,8 +655,13 @@ public partial class Character : MonoBehaviour
         if (!hit.isThrow && IsDodgeIntangible()) return false;
 
         // The same attacker can't land several hits in the same instant (stops
-        // double hits from hand + foot hitboxes of one attack).
-        if (hit.attacker != null && hit.attacker == lastAttacker && Time.time - lastHitTime < GetRehitDelay(hit))
+        // double hits from hand + foot hitboxes of one attack). Projectiles only
+        // count against the same projectile: a punch, or the previous shot, used
+        // to make the next shot fly straight through the fighter or the shield.
+        bool sameHitSource = hit.attacker != null && hit.attacker == lastAttacker
+            && hit.isProjectile == lastHitWasProjectile
+            && (!hit.isProjectile || hit.moveInstance == lastHitMoveInstance);
+        if (sameHitSource && Time.time - lastHitTime < GetRehitDelay(hit))
         {
             return false;
         }
@@ -667,6 +682,8 @@ public partial class Character : MonoBehaviour
 
         lastAttacker = hit.attacker;
         lastHitTime = Time.time;
+        lastHitWasProjectile = hit.isProjectile;
+        lastHitMoveInstance = hit.moveInstance;
 
         // The shield (or a parry) takes the hit.
         if (!hit.isThrow && TryBlockWithShield(hit, damage)) return true;
@@ -1460,10 +1477,30 @@ private IEnumerator HitFlashCoroutine()
         return false;
     }
 
+    // Fighters already hit by this activation of the attack's hitboxes, shared by
+    // all its limbs. Each limb used to keep its own list, so a move with four
+    // limb hitboxes (down air) could land four times per window.
+    private readonly HashSet<Character> hitThisActivation = new HashSet<Character>();
+    private int hitActivationFrame = -1;
+
+    public bool WasHitThisActivation(Character target) => hitThisActivation.Contains(target);
+    public void MarkHitThisActivation(Character target) => hitThisActivation.Add(target);
+
     public void ActivateHitboxByName(string hitboxName)
     {
         // Grab and throw poses borrow attack clips: their hitboxes stay off.
         if (suppressAnimationHitboxes) return;
+        // The interrupted clip can still send its events while the fighter
+        // flinches, is held or is dazed: no punch should come out then.
+        if (isDead || isKnockbackControlLocked || isHurt || grabbedBy != null || isDizzy) return;
+
+        // Hitboxes turned on in the same frame belong to the same activation.
+        if (hitActivationFrame != Time.frameCount)
+        {
+            hitActivationFrame = Time.frameCount;
+            hitThisActivation.Clear();
+        }
+
         foreach (var hb in hitboxes)
         {
             if (hb.gameObject.name == hitboxName)
@@ -1488,12 +1525,18 @@ private IEnumerator HitFlashCoroutine()
     {
         if (isDead) return;
 
+        StopLaunchAgainstSolid(collision);
+
         if (isHangingOnLedge || isClimbingLedge) return;
 
         // Only landing on top counts: bumping into the side or the underside of
         // the stage is not standing on it.
         if (collision.gameObject.CompareTag("Ground") || collision.gameObject.CompareTag("Platform"))
         {
+            // Not while still rising: brushing the stage's top corner on the way
+            // up used to count as a landing and gave the double jump back.
+            if (rb != null && rb.linearVelocity.y > 0.1f) return;
+
             foreach (ContactPoint c in collision.contacts)
                 if (Vector3.Dot(c.normal, Vector3.up) > 0.5f) { Land(); break; }
         }
@@ -1502,6 +1545,8 @@ private IEnumerator HitFlashCoroutine()
     void OnCollisionStay(Collision collision)
     {
         if (isDead || isHangingOnLedge || isClimbingLedge) return;
+
+        StopLaunchAgainstSolid(collision);
 
         if (collision.gameObject.CompareTag("Platform"))
         {
@@ -1515,6 +1560,26 @@ private IEnumerator HitFlashCoroutine()
         {
             foreach (ContactPoint c in collision.contacts)
                 if (Vector3.Dot(c.normal, Vector3.up) > 0.5f) { Land(); return; }
+        }
+    }
+
+    // A launched fighter that hits a wall or the stage's underside stops there.
+    // The launch speed used to be put back every physics step, so the fighter
+    // stayed pressed against the wall until the launch faded.
+    private void StopLaunchAgainstSolid(Collision collision)
+    {
+        if (launchVelocity.sqrMagnitude <= 0.0001f) return;
+        if (!collision.gameObject.CompareTag("Ground") && !collision.gameObject.CompareTag("Platform")) return;
+
+        foreach (ContactPoint c in collision.contacts)
+        {
+            // Side of a wall, pushing into it.
+            if (Mathf.Abs(c.normal.x) > 0.5f && launchVelocity.x * c.normal.x < 0f)
+                launchVelocity.x = 0f;
+
+            // Underside of the stage, while launched upward.
+            if (c.normal.y < -0.5f && launchVelocity.y > 0f)
+                launchVelocity.y = 0f;
         }
     }
 
@@ -1547,6 +1612,7 @@ private IEnumerator HitFlashCoroutine()
         CancelSmashMoves(true);
         CancelLedge();
         CancelTimedInvulnerability();
+        respawnInvulnerableUntil = -1f;
         StopRespawnBlink();
         queuedAttack = QueuedAttackType.None;
         isAttacking = false;
@@ -1581,7 +1647,7 @@ private IEnumerator HitFlashCoroutine()
             yield return new WaitForSeconds(deathAnimationDuration);
         }
 
-        foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = false;
+        HideRenderersForDeath();
 
         if (owner != null)
         {
@@ -1641,13 +1707,14 @@ private IEnumerator HitFlashCoroutine()
             rb.angularVelocity = Vector3.zero;
         }
 
-        foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = true;
         ResetDefenseState();
         ResetSmashPhysicsState();
         shieldHP = shieldMaxHP;
         ledgeGrabsSinceLanding = 0;
 
         if (owner != null) owner.SpawnCharacter(this, false);
+        // Shown again only once moved to the respawn point (no flash where it was KO'd).
+        RestoreRenderersAfterDeath();
         if (MusicManager.Instance != null) MusicManager.Instance.PlayCharacterRespawn();
         if (revivalPlatform && smashPhysics)
         {
@@ -1655,7 +1722,7 @@ private IEnumerator HitFlashCoroutine()
         }
         else
         {
-            StartTimedInvulnerability(respawnInvulnerabilityDuration);
+            StartRespawnInvulnerability(respawnInvulnerabilityDuration);
             StartRespawnBlink(respawnInvulnerabilityDuration);
         }
     }
@@ -1697,6 +1764,35 @@ private IEnumerator HitFlashCoroutine()
         }
 
         SetRenderingHidden(false);
+    }
+
+    // Renderers that were showing when the fighter was KO'd. Some start hidden
+    // on purpose (Batman's hand batarangs, intro props), so turning every
+    // renderer back on made them appear after a respawn.
+    private readonly List<Renderer> renderersShownBeforeDeath = new List<Renderer>();
+    private bool renderersHiddenForDeath;
+
+    private void HideRenderersForDeath()
+    {
+        renderersShownBeforeDeath.Clear();
+        foreach (Renderer r in GetComponentsInChildren<Renderer>())
+        {
+            if (!r.enabled) continue;
+            renderersShownBeforeDeath.Add(r);
+            r.enabled = false;
+        }
+        renderersHiddenForDeath = true;
+    }
+
+    private void RestoreRenderersAfterDeath()
+    {
+        if (!renderersHiddenForDeath) return;
+        foreach (Renderer r in renderersShownBeforeDeath)
+        {
+            if (r != null) r.enabled = true;
+        }
+        renderersShownBeforeDeath.Clear();
+        renderersHiddenForDeath = false;
     }
 
     private void SetRenderingHidden(bool hidden)
@@ -2028,11 +2124,31 @@ private IEnumerator HitFlashCoroutine()
         return clipLength > 0f ? clipLength : dodgeInvulnerabilityFallbackDuration;
     }
 
+    // Respawn invincibility runs until this time, whatever else starts or ends
+    // a shorter invincibility meanwhile (a ledge grab or climb used to cut it
+    // short while the fighter was still blinking).
+    private float respawnInvulnerableUntil = -1f;
+
     private void StartTimedInvulnerability(float duration)
     {
         CancelTimedInvulnerability();
         isInvulnerable = true;
+        duration = Mathf.Max(duration, respawnInvulnerableUntil - Time.time);
         timedInvulnerabilityRoutine = StartCoroutine(EndInvulnerabilityAfter(duration));
+    }
+
+    // Ends a timed invincibility now, but keeps whatever is left of the respawn one.
+    private void EndTimedInvulnerabilityNow()
+    {
+        CancelTimedInvulnerability();
+        if (Time.time < respawnInvulnerableUntil) StartTimedInvulnerability(0f);
+        else isInvulnerable = false;
+    }
+
+    private void StartRespawnInvulnerability(float duration)
+    {
+        respawnInvulnerableUntil = Time.time + duration;
+        StartTimedInvulnerability(duration);
     }
 
     private void CancelTimedInvulnerability()
@@ -2200,7 +2316,14 @@ private IEnumerator HitFlashCoroutine()
         RestoreAnimatorSpeed();
         DeactivateAllHitboxes();
 
-        foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = true;
+        // Only what was showing before the KO comes back (Batman's hand
+        // batarangs and intro props stay hidden), and only if it was hidden.
+        if (wasDead) RestoreRenderersAfterDeath();
+        SetRenderingHidden(false);
+
+        // A jump pressed during landing lag must not fire after the match ends.
+        landingLagEndTime = -1f;
+        bufferedJumpTime = -999f;
 
         if (rb != null)
         {
@@ -2216,6 +2339,14 @@ private IEnumerator HitFlashCoroutine()
             animator.Rebind();
             animator.Update(0f);
         }
+
+        OnLockedForMatchEnd();
+    }
+
+    // For fighters that hide a prop for a while (Joker's knife): the coroutine
+    // that shows it again was just stopped, so show it now.
+    protected virtual void OnLockedForMatchEnd()
+    {
     }
 
     public void PlayExitAnimation()
