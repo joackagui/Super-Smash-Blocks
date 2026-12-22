@@ -1,6 +1,15 @@
 using UnityEngine;
 
-// The Super Smash Bros moveset (only Batman uses it for now; see Batman.UsesSmashMoveset).
+// The Super Smash Bros moveset. It comes in two halves a fighter opts into:
+//   UsesSmashMoveset  = the Attack button moves (jab combo, tilts, smash attacks,
+//                       dash attack, aerials). Batman, Joker and Red Hood all use it,
+//                       with the same animations (shared skeleton) and frame data.
+//   UsesSmashSpecials = the Special button moves below (batarang, cape, uppercut,
+//                       sonic blaster). Only Batman for now. A fighter that says
+//                       false keeps its own Special button: standing still = its
+//                       ranged attack (LongDistanceAttack), with left/right = its kick.
+//                       To give a fighter Smash specials of its own later, override
+//                       UsesSmashSpecials and the special methods it needs.
 //
 // Attack (C / left click) and Special (V / right click) do different moves
 // depending on the direction held, like in Smash:
@@ -166,10 +175,15 @@ public partial class Character
     private static readonly int STATE_DSPECIAL_CHARGE = Animator.StringToHash("Base Layer.DownSpecialCharge");
     private static readonly int STATE_DOWN_SPECIAL   = Animator.StringToHash("Base Layer.DownSpecial");
 
-    // Overridden by fighters that use the moveset (Batman).
+    // Overridden by fighters that use the moveset's Attack button moves (all three fighters).
     protected virtual bool UsesSmashMoveset => false;
 
+    // Overridden by fighters whose Special button uses the moveset's specials too.
+    // By default it follows UsesSmashMoveset; Joker and Red Hood turn it off.
+    protected virtual bool UsesSmashSpecials => UsesSmashMoveset;
+
     private bool smashMovesetReady = false;
+    private bool smashSpecialsReady = false;
     private bool attackHeld = false;
     private bool specialHeld = false;
     private float sonicCharge = 0f;
@@ -213,8 +227,8 @@ public partial class Character
 
     public bool IsHelpless => isHelpless;
 
-    // True for fighters whose Special + Up is a recovery move (the Smash moveset).
-    public bool HasSmashUpSpecial => smashMovesetReady;
+    // True for fighters whose Special + Up is a recovery move (the Smash specials).
+    public bool HasSmashUpSpecial => smashSpecialsReady;
 
     // Hitboxes of these moves can hit above or behind the fighter.
     public bool HitsInAnyDirection => smashMovesetReady && IsMovesetStateActive();
@@ -255,6 +269,7 @@ public partial class Character
     private void InitSmashMoveset()
     {
         smashMovesetReady = UsesSmashMoveset && animator != null && animator.HasState(0, STATE_JAB1);
+        smashSpecialsReady = smashMovesetReady && UsesSmashSpecials;
         if (UsesSmashMoveset && !smashMovesetReady)
         {
             Debug.LogWarning(name + ": the Smash moveset needs the Jab1, FTilt... states in the animator controller. Using the old attacks.");

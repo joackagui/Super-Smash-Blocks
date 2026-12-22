@@ -129,7 +129,7 @@ public partial class Character
         return shortHopMacro || (jumpHeldTracked && !jumpHeldInput);
     }
 
-    // Grounded jump without the Smash moveset (Joker, Red Hood): the same 3-frame squat.
+    // Grounded jump for fighters without the Smash moveset: the same 3-frame squat.
     private bool HandleGenericJumpSquat()
     {
         if (!smashPhysics || smashMovesetReady) return false;
@@ -452,7 +452,8 @@ public partial class Character
     private bool IsShortHopAerialActive()
     {
         if (!shortHopAerials || isGrounded || !isAttacking) return false;
-        if (smashMovesetReady) return IsAerial(currentMove);
+        // A fighter's own Special-button moves (Joker's and Red Hood's air kick) count as before.
+        if (smashMovesetReady && (smashSpecialsReady || currentMove != SmashMove.None)) return IsAerial(currentMove);
         return true;
     }
 }

@@ -9,8 +9,6 @@ AnimatorOverrideController:
   m_Name: Joker
   m_Controller: {fileID: 9100000, guid: 9d862fa432a949e99c113a045f406409, type: 2}
   m_Clips:
-  - m_OriginalClip: {fileID: 7400000, guid: dfe81591c4a24b35983b7e1a5abc504d, type: 2}
-    m_OverrideClip: {fileID: 7400000, guid: 923f08e25ef144e4863774c42b83ca3e, type: 2}
   - m_OriginalClip: {fileID: 7400000, guid: 32f1ac75118c420193fcfcee5a9a9c15, type: 2}
     m_OverrideClip: {fileID: 7400000, guid: eede5eb6add0442ffadca6f8f969e96d, type: 2}
   - m_OriginalClip: {fileID: 7400000, guid: cd97b8347acd74944aa2cd1044a388b9, type: 2}

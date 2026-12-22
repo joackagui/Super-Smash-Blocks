@@ -17,7 +17,7 @@ Commit messages must not include a `Co-Authored-By: Claude` trailer or any other
 - **`Character` is one big `partial class`** split by topic. Each file's header comment documents its mechanics and controls; read it before changing behavior:
   - `Character.cs` — core movement, combos, damage/knockback, respawn, intro/victory animations
   - `CharacterPhysics.cs` — Smash Ultimate physics using Mario's numbers converted to game units (speed ×11.25, accel ×675); toggle "Smash Physics" on the component for legacy movement
-  - `CharacterMoveset.cs` — directional Smash moveset (tilts, smashes, aerials, specials); currently only Batman opts in via `Batman.UsesSmashMoveset`
+  - `CharacterMoveset.cs` — directional Smash moveset (tilts, smashes, aerials, specials); all three fighters opt into the Attack moves via `UsesSmashMoveset` (same Batman clips and frame data); only Batman opts into the specials via `UsesSmashSpecials`, so Joker and Red Hood keep their own Special button (ranged attack standing still, kick with a direction)
   - `CharacterDefense.cs` — shield/parry, rolls, dodges, grabs, pummels, throws (frame data at 60 fps)
   - `CharacterStage.cs` — ledge hang/getup, one-way platforms (`OneWayPlatform`)
   - `CharacterRules.cs` — stale-move queue (`StaleMoveIds`), landing lag, revival platform, KO-check for finish zoom

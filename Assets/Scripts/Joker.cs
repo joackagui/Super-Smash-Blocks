@@ -27,6 +27,14 @@ public class Joker : Character
         }
     }
 
+    // Joker fights with Batman's Smash Attack moves for now (jab combo, tilts,
+    // smash attacks, dash attack, aerials: same animations and frame data).
+    // His Special button stays his own: the random throw standing still, his
+    // kick with left or right. Set UsesSmashSpecials to true (and add his own
+    // special moves) once his Smash specials are chosen.
+    protected override bool UsesSmashMoveset => true;
+    protected override bool UsesSmashSpecials => false;
+
     [Header("Ranged: random throw")]
     [Tooltip("Things Joker can throw. Add more models here to widen the surprise. Speed 13 and gravity 12 match Batman's batarang.")]
     [SerializeField] private Throwable[] throwables = new Throwable[]

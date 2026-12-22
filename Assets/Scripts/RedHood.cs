@@ -5,6 +5,14 @@ using UnityEngine;
 // first from the right gun, then from the left.
 public class RedHood : Character
 {
+    // Red Hood fights with Batman's Smash Attack moves for now (jab combo, tilts,
+    // smash attacks, dash attack, aerials: same animations and frame data).
+    // His Special button stays his own: pistol shots standing still, his kick
+    // with left or right. Set UsesSmashSpecials to true (and add his own special
+    // moves) once his Smash specials are chosen.
+    protected override bool UsesSmashMoveset => true;
+    protected override bool UsesSmashSpecials => false;
+
     // Ring of the C-hand from the middle of the fist while hanging (see CharacterStage).
     protected override Vector2 LedgeHandRingOffset => new Vector2(0.065f, 0.245f);
 

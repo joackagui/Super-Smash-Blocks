@@ -452,7 +452,7 @@ public partial class Character : MonoBehaviour
         if (isKnockbackControlLocked && !TryHitstunCancel(hitstunAerialCancelFrame)) return;
         if (HandleDefenseSpecialInput()) return;
         if (isDead || animator == null || isKnockbackControlLocked) return;
-        if (smashMovesetReady) { SmashSpecialInput(); return; }
+        if (smashSpecialsReady) { SmashSpecialInput(); return; }
 
         if (Mathf.Abs(moveInput.x) < rangedInputThreshold && IsRangedReady)
         {
@@ -460,7 +460,25 @@ public partial class Character : MonoBehaviour
             return;
         }
 
+        // Fighters with the Smash Attack moves but their own Special button
+        // (Joker, Red Hood) keep their own kick here, not the forward tilt.
+        if (smashMovesetReady) { OwnKick(); return; }
+
         Kick();
+    }
+
+    // The fighter's own Attack 2 kick, even when its Attack button uses the Smash moveset.
+    private void OwnKick()
+    {
+        if (isHelpless || groundAttackPending || chargingMove != SmashMove.None) return;
+
+        if (isAttacking || isDodging || isHurt || isLanding)
+        {
+            queuedAttack = QueuedAttackType.Attack2;
+            return;
+        }
+
+        ExecuteAttack2();
     }
 
     // Attack 2 without the ranged check (the CPU kicks even while walking).
@@ -2012,7 +2030,7 @@ private IEnumerator HitFlashCoroutine()
             queuedAttack = QueuedAttackType.None;
             SmashAttackInput();
         }
-        else if (smashMovesetReady && queuedAttack == QueuedAttackType.Attack2)
+        else if (smashSpecialsReady && queuedAttack == QueuedAttackType.Attack2)
         {
             queuedAttack = QueuedAttackType.None;
             SmashSpecialInput();
