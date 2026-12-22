@@ -17,8 +17,8 @@ public class Batman : Character
     private Transform throwHand;
 
     // Batman fights with the full Smash moveset (jab combo, tilts, smash attacks,
-    // aerials and specials). Joker and Red Hood share his Attack moves but keep
-    // their own Special button for now (see CharacterMoveset).
+    // aerials and specials). Joker and Red Hood share his Attack moves and have
+    // their own Smash specials (see CharacterOwnSpecials).
     protected override bool UsesSmashMoveset => true;
 
     // Ring of the C-hand from the middle of the fist while hanging (see CharacterStage).

@@ -34,6 +34,18 @@ public class Projectile : MonoBehaviour
         [Tooltip("Played when it hits a fighter or explodes.")]
         public AudioClip impactSound;
         public AttackKnockback knockback = new AttackKnockback(30f, 20f, 50f);
+        [Tooltip("Above 0, it bounces off the floor and walls instead of stopping (0.5 = keeps half its speed). It explodes when its time runs out (Joker's grenade).")]
+        public float bounce = 0f;
+        [Tooltip("An explosive goes off as soon as it touches a fighter. Off = it bounces on and waits for its fuse.")]
+        public bool explodeOnFighter = true;
+        [Tooltip("Color of the flash when it explodes.")]
+        public Color explosionColor = new Color(1f, 0.55f, 0.1f, 1f);
+        [Tooltip("Flies through fighters, hitting each one once (Red Hood's raging gun).")]
+        public bool pierce = false;
+        [Tooltip("Damage drops after flying this far (m): x = middle range starts, y = far range starts. 0 = no drop (Red Hood's gun, like Persona 5 Joker's).")]
+        public Vector2 falloffDistance = Vector2.zero;
+        [Tooltip("Damage at middle range (x) and far range (y), used when Falloff Distance is set.")]
+        public Vector2 falloffDamage = Vector2.zero;
 
         public Settings() { }
 
@@ -42,6 +54,7 @@ public class Projectile : MonoBehaviour
         {
             Settings copy = (Settings)MemberwiseClone();
             copy.damage = damage * damageMultiplier;
+            copy.falloffDamage = falloffDamage * damageMultiplier;
             if (knockback != null)
             {
                 copy.knockback = new AttackKnockback(knockback.launchAngle, knockback.baseKnockback,
@@ -74,6 +87,18 @@ public class Projectile : MonoBehaviour
     public Transform Visual => visual;
     private float dieTime;
     private bool finished;
+    private bool resting;
+    private Vector3 startPosition;
+    private System.Collections.Generic.HashSet<Character> piercedFighters;
+
+    public Character Owner => owner;
+    public float Damage => settings != null ? settings.damage : 0f;
+    // Called with the spot where it went off (Red Hood's gas grenade leaves its cloud there).
+    public System.Action<Vector3> OnExploded;
+    public bool IsFinished => finished;
+    public Vector3 Velocity => velocity;
+    // Seconds left before it disappears or blows up.
+    public float TimeLeft => Mathf.Max(0f, dieTime - Time.time);
     private static readonly Collider[] overlapHits = new Collider[16];
 
     public static Projectile Spawn(Character owner, GameObject visualPrefab, Vector3 position, int directionX, Settings settings)
@@ -89,6 +114,7 @@ public class Projectile : MonoBehaviour
         float rad = settings.launchAngle * Mathf.Deg2Rad;
         p.velocity = new Vector3(Mathf.Cos(rad) * dir, Mathf.Sin(rad), 0f) * settings.speed;
         p.dieTime = Time.time + Mathf.Max(0.05f, settings.lifetime);
+        p.startPosition = position;
         p.visual = p.CreateVisual(visualPrefab, settings, dir);
         return p;
     }
@@ -164,7 +190,7 @@ public class Projectile : MonoBehaviour
         if (dt <= 0f) return;
 
         Vector3 from = transform.position;
-        velocity.y -= settings.gravity * dt;
+        if (!resting) velocity.y -= settings.gravity * dt;
         Vector3 to = from + velocity * dt;
 
         if (CheckPath(from, to)) return;
@@ -217,13 +243,28 @@ public class Projectile : MonoBehaviour
         {
             if (character == owner || character.IsDead) return false;
 
-            // Batman's cape sends it back: it flies on, now his.
-            if (character.TryReflectProjectile(this)) return false;
+            // Batman's cape sends it back: it flies on, now his. A guard can also
+            // soak it up (Red Hood's), which ends it.
+            if (character.TryReflectProjectile(this)) return finished;
 
             if (settings.explosionRadius > 0f)
             {
+                if (!settings.explodeOnFighter) return false;
                 Explode(point);
                 return true;
+            }
+
+            if (settings.pierce)
+            {
+                if (piercedFighters == null) piercedFighters = new System.Collections.Generic.HashSet<Character>();
+                if (piercedFighters.Contains(character)) return false;
+                int pierceDir = velocity.x >= 0f ? 1 : -1;
+                if (HitFighter(character, pierceDir))
+                {
+                    piercedFighters.Add(character);
+                    PlayImpactSound(point);
+                }
+                return false;
             }
 
             int dir = velocity.x >= 0f ? 1 : -1;
@@ -243,6 +284,10 @@ public class Projectile : MonoBehaviour
         // Platforms can be jumped through, so shots pass them too, unless they
         // are falling onto one (a lobbed throw). Flat shots used to vanish on them.
         bool platform = go.CompareTag("Platform") && velocity.y < -0.5f;
+        if ((solid || platform) && settings.bounce > 0f)
+        {
+            return Bounce(other, point, platform);
+        }
         if (solid || platform)
         {
             transform.position = point;
@@ -254,11 +299,88 @@ public class Projectile : MonoBehaviour
         return false;
     }
 
+    // Bounces off the floor or a wall (Joker's grenade), settling on the floor when slow.
+    private bool Bounce(Collider surface, Vector3 point, bool platform)
+    {
+        if (resting) return false;
+        Bounds b = surface.bounds;
+        bool fromAbove = platform || (velocity.y < -0.5f && transform.position.y >= b.max.y - settings.hitRadius);
+        if (fromAbove)
+        {
+            transform.position = new Vector3(point.x, b.max.y + settings.hitRadius, point.z);
+            velocity.y = -velocity.y * settings.bounce;
+            velocity.x *= 0.6f;
+            if (velocity.y < 1.5f)
+            {
+                velocity = Vector3.zero;
+                resting = true;
+            }
+        }
+        else
+        {
+            // A wall or the side of the stage: back off and turn round.
+            float side = transform.position.x < b.center.x ? -1f : 1f;
+            float edge = side < 0f ? b.min.x - settings.hitRadius : b.max.x + settings.hitRadius;
+            transform.position = new Vector3(edge, transform.position.y, transform.position.z);
+            velocity.x = Mathf.Abs(velocity.x) * side * settings.bounce;
+        }
+        return true;
+    }
+
+    private float DamageAtRange()
+    {
+        if (settings.falloffDistance.x <= 0f) return settings.damage;
+        float travelled = Vector3.Distance(startPosition, transform.position);
+        if (settings.falloffDistance.y > 0f && travelled >= settings.falloffDistance.y) return settings.falloffDamage.y;
+        if (travelled >= settings.falloffDistance.x) return settings.falloffDamage.x;
+        return settings.damage;
+    }
+
+    // Turns the flight by the given degrees (positive = up when flying right).
+    // Joker steers his rocket with this.
+    public void Steer(float degrees)
+    {
+        if (finished || degrees == 0f) return;
+        velocity = Quaternion.AngleAxis(degrees, Vector3.forward) * velocity;
+        if (settings.faceFlightDirection && velocity.sqrMagnitude > 0.0001f)
+        {
+            transform.rotation = Quaternion.LookRotation(velocity, Vector3.up);
+        }
+    }
+
+    // Sets the speed and keeps the direction.
+    public void SetSpeed(float speed)
+    {
+        if (finished || velocity.sqrMagnitude < 0.0001f) return;
+        velocity = velocity.normalized * Mathf.Max(0f, speed);
+    }
+
+    public void SetDamage(float damage)
+    {
+        if (settings != null) settings.damage = damage;
+    }
+
+    // Soaked up by a guard: it just disappears.
+    public void Absorb()
+    {
+        if (finished) return;
+        SmashFx.HitSpark(transform.position, 2f, 0f, new Color(1f, 1f, 1f, 0.8f));
+        Finish();
+    }
+
+    // Goes off where it is now (an explosive), or just disappears.
+    public void Detonate()
+    {
+        if (finished) return;
+        if (settings.explosionRadius > 0f) Explode(transform.position);
+        else Finish();
+    }
+
     private bool HitFighter(Character target, int directionX)
     {
         HitData hit = new HitData
         {
-            damage = settings.damage,
+            damage = DamageAtRange(),
             attacker = owner,
             directionX = directionX,
             knockback = settings.knockback,
@@ -314,7 +436,9 @@ public class Projectile : MonoBehaviour
         }
 
         PlayImpactSound(point);
-        ExplosionFlash.Create(point, settings.explosionRadius);
+        if (settings.explosionColor == new Color(1f, 0.55f, 0.1f, 1f)) ExplosionFlash.Create(point, settings.explosionRadius);
+        else ExplosionFlash.Create(point, settings.explosionRadius, settings.explosionColor, 0.4f);
+        if (OnExploded != null) OnExploded(point);
         Destroy(gameObject);
     }
 

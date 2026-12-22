@@ -4,12 +4,13 @@ using UnityEngine;
 //   UsesSmashMoveset  = the Attack button moves (jab combo, tilts, smash attacks,
 //                       dash attack, aerials). Batman, Joker and Red Hood all use it,
 //                       with the same animations (shared skeleton) and frame data.
-//   UsesSmashSpecials = the Special button moves below (batarang, cape, uppercut,
-//                       sonic blaster). Only Batman for now. A fighter that says
-//                       false keeps its own Special button: standing still = its
+//   UsesSmashSpecials = the Special button uses the Smash directions (neutral, side,
+//                       up, down). Batman's are the moves below (batarang, cape,
+//                       uppercut, sonic blaster). Joker and Red Hood say true too but
+//                       do their own moves (Snake's and Persona 5 Joker's) through
+//                       DoOwnSpecial (see CharacterOwnSpecials.cs). A fighter that
+//                       says false keeps the old Special button: standing still = its
 //                       ranged attack (LongDistanceAttack), with left/right = its kick.
-//                       To give a fighter Smash specials of its own later, override
-//                       UsesSmashSpecials and the special methods it needs.
 //
 // Attack (C / left click) and Special (V / right click) do different moves
 // depending on the direction held, like in Smash:
@@ -258,7 +259,9 @@ public partial class Character
     // Called by a projectile that touches this fighter. Returns true if the cape sent it back.
     public bool TryReflectProjectile(Projectile projectile)
     {
-        if (projectile == null || isDead || !IsReflecting) return false;
+        if (projectile == null || isDead) return false;
+        if (InterceptOwnProjectile(projectile)) return true;
+        if (!IsReflecting) return false;
         projectile.Reflect(this, reflectSpeedMultiplier, reflectDamageMultiplier);
         ReproduceAttack2Clip();
         return true;
@@ -280,6 +283,8 @@ public partial class Character
     {
         if (!smashMovesetReady) return;
 
+        UpdateOwnFighter();
+
         UpdateSonicChargeRing();
 
         if (isDead || isKnockbackControlLocked)
@@ -287,6 +292,8 @@ public partial class Character
             CancelSmashMoves(false);
             return;
         }
+
+        if (ownSpecialActive) UpdateOwnSpecial();
 
         if (jumpSquatEndTime > 0f && Time.time >= jumpSquatEndTime)
         {
@@ -573,6 +580,14 @@ public partial class Character
 
         if (groundAttackPending || chargingMove != SmashMove.None) return;
 
+        // A fighter's own special is going (Joker steering his rocket, Red Hood's gun):
+        // the press belongs to it.
+        if (ownSpecialActive)
+        {
+            OwnSpecialPressedAgain();
+            return;
+        }
+
         if (isAttacking || isDodging || isHurt || isLanding)
         {
             queuedAttack = QueuedAttackType.Attack2;
@@ -581,6 +596,7 @@ public partial class Character
 
         if (up)
         {
+            if (DoOwnSpecial(SpecialSlot.Up)) return;
             StartUpSpecial();
             return;
         }
@@ -588,17 +604,20 @@ public partial class Character
         if (Mathf.Abs(moveInput.x) >= 0.5f)
         {
             FaceDirection(moveInput.x > 0f ? 1 : -1);
+            if (DoOwnSpecial(SpecialSlot.Side)) return;
             StartSideSpecial();
             return;
         }
 
         if (moveInput.y < -0.5f)
         {
+            if (DoOwnSpecial(SpecialSlot.Down)) return;
             StartDownSpecial();
             return;
         }
 
-        // Neutral: the batarang.
+        // Neutral: the batarang (or the fighter's own neutral special).
+        if (DoOwnSpecial(SpecialSlot.Neutral)) return;
         if (IsRangedReady) ExecuteRangedAttack(FacingDirection);
     }
 
@@ -814,6 +833,8 @@ public partial class Character
     {
         if (!smashMovesetReady) return false;
 
+        if (ApplyOwnHorizontalMotion(ref vel, targetX)) return true;
+
         if (currentMove == SmashMove.UpSpecial && isAttacking)
         {
             vel.x = targetX * upSpecialDrift;
@@ -895,6 +916,7 @@ public partial class Character
     // Forgets every move in progress (hit, death, respawn, match end).
     private void CancelSmashMoves(bool clearHelpless)
     {
+        CancelOwnSpecial();
         groundAttackPending = false;
         pendingDirection = HeldDirection.None;
         chargingMove = SmashMove.None;

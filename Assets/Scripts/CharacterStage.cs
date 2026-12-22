@@ -530,7 +530,8 @@ public partial class Character
 
         // Any air attack or charge is cut short by the ledge once the fighter is
         // falling, so a recovery that ends in an attack still catches the edge.
-        bool upSpecial = smashMovesetReady && currentMove == SmashMove.UpSpecial && isAttacking;
+        bool upSpecial = (smashMovesetReady && currentMove == SmashMove.UpSpecial && isAttacking)
+            || (ownSpecialActive && ownSpecialCatchesLedge);
         bool falling = rb.linearVelocity.y <= 0f;
         if (isAttacking && !upSpecial && !falling) return false;
         if (groundAttackPending || (chargingMove != SmashMove.None && !falling)) return false;

@@ -709,6 +709,10 @@ public partial class Character : MonoBehaviour
         lastHitWasProjectile = hit.isProjectile;
         lastHitMoveInstance = hit.moveInstance;
 
+        // A fighter's own guard or counter (Red Hood's) takes the hit. It comes after
+        // the lines above so the same attack can't hit the guard again every frame.
+        if (InterceptOwnHit(hit)) return false;
+
         // The shield (or a parry) takes the hit.
         if (!hit.isThrow && TryBlockWithShield(hit, damage)) return true;
 
@@ -734,6 +738,7 @@ public partial class Character : MonoBehaviour
         ReproduceHurtClip();
         FlashRed();
         damageReceived += damage;
+        OnDamageTaken(damage);
         if (animator != null)
         {
             ClearAllTriggers();
@@ -1360,6 +1365,9 @@ private IEnumerator HitFlashCoroutine()
     // Snappier jumps: extra gravity on the way down, and fast fall when holding Down.
     private void ApplyFallGravity()
     {
+        // Joker's balloons, Red Hood's grapnel... set the fall themselves.
+        if (ApplyOwnVerticalMotion()) return;
+
         if (smashPhysics)
         {
             ApplySmashGravity();
@@ -1994,6 +2002,13 @@ private IEnumerator HitFlashCoroutine()
     private void UpdateAttackState()
     {
         if (animator == null) return;
+
+        // A fighter's own special keeps it busy until it ends the move itself.
+        if (ownSpecialActive)
+        {
+            isAttacking = true;
+            return;
+        }
 
         AnimatorStateInfo currentState = animator.GetCurrentAnimatorStateInfo(0);
         bool attackStateActive = IsAttackState(currentState);
