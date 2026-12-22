@@ -75,6 +75,7 @@ public class UIManager : MonoBehaviour
 
         ApplyStageBackground();
         ApplyPlatformColor();
+        BuildStageScenery();
         ApplyCharacterImages();
         RefreshAllHearts();
     }
@@ -122,6 +123,16 @@ public class UIManager : MonoBehaviour
         }
 
         stageImage.texture = selectedTexture;
+    }
+
+    // Injustice-style props around the stage (scenery only, fighters pass through).
+    private void BuildStageScenery()
+    {
+        if (SceneManager.GetActiveScene().name != "FightScene")
+            return;
+
+        string stageSelection = GameManager.Instance != null ? GameManager.Instance.GetStageSelection() : "None";
+        StageScenery.Create(Normalize(stageSelection), stageImage);
     }
 
     private void ApplyPlatformColor()
