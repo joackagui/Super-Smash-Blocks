@@ -172,9 +172,10 @@ public class StageSelection : MonoBehaviour
 
         isTransitioning = true;
 
-        if (GameManager.Instance.GetFirstTimeFightSceneLoaded())
+        // The controls screen marks itself as seen when the player goes on to the
+        // fight from it: backing out of it used to skip it for the rest of the session.
+        if (GameManager.Instance == null || GameManager.Instance.GetFirstTimeFightSceneLoaded())
         {
-            GameManager.Instance.SetFirstTimeFightSceneLoaded(false);
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 1);
         }
         else

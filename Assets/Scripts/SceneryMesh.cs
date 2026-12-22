@@ -8,7 +8,10 @@ using UnityEngine;
 public class SceneryMesh
 {
     // One colour of a prop. glow > 0 makes it light up (lamps, chemicals, windows).
-    public class Paint
+    // Two paints with the same colour and glow are the same paint, so each colour
+    // becomes one material and one part of the mesh (every P(...) call used to
+    // make its own, so a Ferris wheel's 28 lights were 28 materials).
+    public class Paint : System.IEquatable<Paint>
     {
         public readonly Color color;
         public readonly float glow;
@@ -17,6 +20,19 @@ public class SceneryMesh
         {
             this.color = color;
             this.glow = glow;
+        }
+
+        public bool Equals(Paint other)
+        {
+            return other != null && color == other.color && Mathf.Approximately(glow, other.glow);
+        }
+
+        public override bool Equals(object obj) => Equals(obj as Paint);
+
+        public override int GetHashCode()
+        {
+            Color32 c = color;
+            return (c.r << 24) ^ (c.g << 16) ^ (c.b << 8) ^ c.a ^ Mathf.RoundToInt(glow * 1000f).GetHashCode();
         }
     }
 

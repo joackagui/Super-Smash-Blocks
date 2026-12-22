@@ -298,7 +298,8 @@ public partial class Character
     // Damage without a launch or a flinch: Red Hood's gas, and hits his guard soaked up.
     public void TakeQuietDamage(float damage)
     {
-        if (isDead || matchEndLocked || isInvulnerable || onRevivalPlatform || damage <= 0f) return;
+        // A dodge's invincible frames dodge the gas too.
+        if (isDead || matchEndLocked || isInvulnerable || onRevivalPlatform || damage <= 0f || IsDodgeIntangible()) return;
         damageReceived += damage;
         FlashRed();
         OnDamageTaken(damage);

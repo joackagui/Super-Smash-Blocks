@@ -263,7 +263,14 @@ public partial class Character : MonoBehaviour
 
     public bool IsInHitstun => isKnockbackControlLocked;
 
-    public bool IsRangedReady => Time.time >= nextRangedTime;
+    public bool IsRangedReady => Time.time >= nextRangedTime && CanFireRanged;
+
+    // False while a fighter has nothing to throw (Joker's dynamite already out),
+    // so the throw doesn't play with nothing leaving the hand.
+    protected virtual bool CanFireRanged => true;
+
+    // The match has ended for this fighter (GAME! called).
+    protected bool IsMatchLocked => matchEndLocked;
 
     // Jumps left before landing (the CPU uses it to know when to up special).
     public int JumpsRemaining => jumpsRemaining;
@@ -711,7 +718,9 @@ public partial class Character : MonoBehaviour
 
         // A fighter's own guard or counter (Red Hood's) takes the hit. It comes after
         // the lines above so the same attack can't hit the guard again every frame.
-        if (InterceptOwnHit(hit)) return false;
+        // It counts as taken (like the shield), so the same hitbox doesn't hit the
+        // guard again every quarter second, soaking damage and adding rage each time.
+        if (InterceptOwnHit(hit)) return true;
 
         // The shield (or a parry) takes the hit.
         if (!hit.isThrow && TryBlockWithShield(hit, damage)) return true;

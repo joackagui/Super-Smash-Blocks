@@ -371,20 +371,23 @@ public class RedHood : Character
             if (p != null)
             {
                 bool strong = raging;
-                p.OnExploded = point => SpawnGasCloud(point, strong);
+                // The cloud belongs to whoever owns the grenade when it bursts: a
+                // reflected grenade's cloud used to hurt the reflector and spare Red Hood.
+                p.OnExploded = point => SpawnGasCloud(p.Owner, point, strong);
             }
         }
 
         if (Elapsed >= gasThrowTimes.y) Finish();
     }
 
-    private void SpawnGasCloud(Vector3 point, bool strong)
+    private void SpawnGasCloud(Character cloudOwner, Vector3 point, bool strong)
     {
+        if (cloudOwner == null) cloudOwner = this;
         float radius = strong ? rageGas.x : gasCloud.x;
         float duration = strong ? rageGas.y : gasCloud.y;
         float tick = gasCloud.w * (strong ? rageGas.z : 1f);
         Color c = strong ? new Color(rageColor.r, rageColor.g, rageColor.b, gasColor.a) : gasColor;
-        GasCloud.Create(this, point, radius, duration, gasCloud.z, tick, c);
+        GasCloud.Create(cloudOwner, point, radius, duration, gasCloud.z, tick, c);
     }
 
     // ---- Up: grapnel (or the raging leap) ----
@@ -495,10 +498,18 @@ public class RedHood : Character
             Bounds now = BodyBounds;
             Vector3 toTarget = reelTarget - new Vector3(now.center.x, now.max.y, reelTarget.z);
             toTarget.z = 0f;
-            if (toTarget.magnitude < 0.3f || Time.time >= reelEnd)
+            if (Time.time >= reelEnd)
             {
-                // Reached the edge without the ledge catching him: he falls helpless.
+                // The reel is over without the ledge catching him: he falls helpless.
                 Finish(true);
+                return;
+            }
+            if (toTarget.magnitude < 0.3f)
+            {
+                // At the edge: hang there on the line until the reel ends, so the
+                // ledge can still catch him (it used to drop him helpless at once,
+                // for example just after letting go of that ledge).
+                SetOwnVelocity(Vector3.zero, 0.1f);
                 return;
             }
             SetOwnVelocity(toTarget.normalized * grappleReel.x, 0.1f);

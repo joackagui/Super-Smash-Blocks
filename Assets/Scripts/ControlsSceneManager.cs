@@ -163,6 +163,7 @@ public class ControlsSceneManager : MonoBehaviour
         if (isLoading || !_canInteract) return;
         isLoading = true;
         MusicManager.Instance?.PlayMenuSelect();
+        GameManager.Instance?.SetFirstTimeFightSceneLoaded(false);
         SceneManager.LoadScene(fightSceneName);
     }
 

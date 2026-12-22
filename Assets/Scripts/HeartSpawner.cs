@@ -47,6 +47,12 @@ public class HeartSpawner : MonoBehaviour
             return;
         }
 
+        // Both fighters come back over the threshold in sudden death: no hearts then.
+        if (GameManager.Instance.IsSuddenDeath)
+        {
+            return;
+        }
+
         if (IsAboveThreshold(GameManager.Instance.GetPlayer1()) || IsAboveThreshold(GameManager.Instance.GetPlayer2()))
         {
             SpawnHeart();

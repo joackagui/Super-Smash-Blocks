@@ -189,7 +189,12 @@ public class Joker : Character
 
     protected override void UpdateOwnFighter()
     {
-        if (IsOnGround) balloonsUsedInAir = false;
+        // The balloons come back on landing, and also after a hit or a ledge
+        // grab (like Smash): before, a Joker hit off stage after using them had
+        // no up special left and fell.
+        if (IsOnGround || IsInHitstun || IsHangingOnLedge) balloonsUsedInAir = false;
+        // A sticky bomb doesn't outlast his KO.
+        if (IsDead && c4 != null && !c4.IsDone) { c4.Fizzle(); c4 = null; }
         grenadesOut.RemoveAll(g => g == null || g.IsFinished);
     }
 
@@ -255,7 +260,9 @@ public class Joker : Character
     protected override void OnOwnSpecialCancelled()
     {
         // Hit while holding the dynamite: it drops from his hand, fuse still burning.
-        if (move == JokerMove.GrenadeHold || (move == JokerMove.GrenadeThrow && !actionDone))
+        // Not on a KO or at GAME!: a live stick used to drop and blow up then.
+        if (!IsDead && !IsMatchLocked
+            && (move == JokerMove.GrenadeHold || (move == JokerMove.GrenadeThrow && !actionDone)))
         {
             float left = grenadeFuse - (Time.time - grenadeLitTime);
             if (left > 0.05f) SpawnGrenade(0f, 0f, left, true);
@@ -326,6 +333,9 @@ public class Joker : Character
     private void SpawnGrenade(float speed, float angle, float fuseLeft, bool dropped)
     {
         Projectile.Settings s = grenade.CloneWithDamage(1f);
+        // A stick dropped when Joker is hit or grabbed goes off on its fuse only:
+        // it used to blow up at once on the attacker it dropped into.
+        if (dropped) s.explodeOnFighter = false;
         s.speed = speed;
         s.launchAngle = angle;
         s.lifetime = fuseLeft;
@@ -369,6 +379,15 @@ public class Joker : Character
         if (heldGrenade != null) Destroy(heldGrenade);
         heldGrenade = null;
         if (heldKnife != null) heldKnife.gameObject.SetActive(true);
+    }
+
+    protected override bool CanFireRanged
+    {
+        get
+        {
+            grenadesOut.RemoveAll(g => g == null || g.IsFinished);
+            return grenadesOut.Count < Mathf.Max(1, grenadesAtOnce);
+        }
     }
 
     // The CPU's ranged attack (it calls RangedAttack, not the Special button): a short lob.

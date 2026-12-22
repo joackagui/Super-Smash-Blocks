@@ -22,7 +22,9 @@ public class StageScenery : MonoBehaviour
     // Street top (the stage top is at 0.5) and where it starts behind the stage.
     private const float StreetTop = 0f;
     private const float StreetFrontZ = 5f;
-    private const float StreetBackZ = 50f;
+    // Far enough back to reach under the skylines and rides (z 62-100): ending at
+    // 50 left a strip of the background picture showing under them.
+    private const float StreetBackZ = 100f;
 
     // Front corner blocks: beyond the stage edges (x = +-15), a bit lower than the stage.
     private const float FrontTop = -1f;
@@ -31,6 +33,9 @@ public class StageScenery : MonoBehaviour
     private readonly List<Mesh> meshes = new List<Mesh>();
     private readonly List<Material> ownedMaterials = new List<Material>();
     private readonly Dictionary<SceneryMesh.Paint, Material> materials = new Dictionary<SceneryMesh.Paint, Material>();
+    // See-through materials kept apart: now that equal paints match, a solid and a
+    // see-through use of the same colour must not share one material.
+    private readonly Dictionary<SceneryMesh.Paint, Material> clearMaterials = new Dictionary<SceneryMesh.Paint, Material>();
     private Shader litShader;
 
     private RawImage background;
@@ -78,12 +83,19 @@ public class StageScenery : MonoBehaviour
         meshes.Clear();
         ownedMaterials.Clear();
         materials.Clear();
+        clearMaterials.Clear();
     }
 
     // Arkham: the background flashes like lightning now and then.
     private void Update()
     {
         if (!lightning || background == null) return;
+        // Paused: no flash frozen on screen for the whole pause.
+        if (PauseMenuManager.IsPaused)
+        {
+            background.color = backgroundTint;
+            return;
+        }
 
         if (lightningTime < 0f && Time.time >= nextLightning)
         {
@@ -138,12 +150,12 @@ public class StageScenery : MonoBehaviour
 
     private Material SeeThroughFor(SceneryMesh.Paint paint)
     {
-        if (materials.TryGetValue(paint, out Material m)) return m;
+        if (clearMaterials.TryGetValue(paint, out Material m)) return m;
         m = SonicWave.MakeLineMaterial();
         if (m == null) return MaterialFor(paint);
         m.name = "SceneryClear";
         m.color = paint.color;
-        materials[paint] = m;
+        clearMaterials[paint] = m;
         ownedMaterials.Add(m);
         return m;
     }

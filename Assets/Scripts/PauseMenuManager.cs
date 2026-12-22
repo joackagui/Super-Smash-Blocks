@@ -93,9 +93,16 @@ public class PauseMenuManager : MonoBehaviour
         HandleMenuInput();
     }
 
+    // Escape is on the keyboard: it counts only when the keyboard belongs to a
+    // player who may use the menu. In single player with Player 1 on a
+    // controller, the keyboard is the human Player 2's, who may not.
+    private static bool KeyboardMayUseEscape =>
+        MenuInput.UsesKeyboard(Player.PlayerSlot.Player1)
+        || (!MenuPlayerLock.IsSinglePlayer && MenuInput.UsesKeyboard(Player.PlayerSlot.Player2));
+
     private void HandleOpenInput()
     {
-        if (MenuInput.EscapePressed())
+        if (MenuInput.EscapePressed() && KeyboardMayUseEscape)
         {
             PauseGame();
             return;
@@ -122,7 +129,7 @@ public class PauseMenuManager : MonoBehaviour
     {
         // Escape is on the shared keyboard: it closes the menu for the keyboard
         // player who holds it, or for anyone when nobody holds it.
-        if (MenuInput.EscapePressed())
+        if (MenuInput.EscapePressed() && KeyboardMayUseEscape)
         {
             Player.PlayerSlot? keyboardSlot = MenuInput.SharedKeyboardSlot(playerLock);
             if (keyboardSlot.HasValue || !playerLock.HasOwner)

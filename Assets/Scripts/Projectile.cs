@@ -133,7 +133,14 @@ public class Projectile : MonoBehaviour
             v.transform.SetParent(transform, false);
             v.transform.localScale = new Vector3(0.35f, 0.35f, 1f);
             Renderer r = v.GetComponent<Renderer>();
-            if (r != null) r.material.color = s.fallbackColor;
+            if (r != null)
+            {
+                // Its own material, freed with the shot (.material leaked one per shot).
+                // Owned by the projectile itself: scripts on the visual are removed below.
+                Material m = new Material(r.sharedMaterial) { color = s.fallbackColor };
+                r.sharedMaterial = m;
+                OwnedMaterials.Own(gameObject, m);
+            }
         }
 
         v.name = "Visual";
@@ -403,6 +410,12 @@ public class Projectile : MonoBehaviour
 
         owner = newOwner;
         settings = settings.CloneWithDamage(damageMultiplier);
+        // Sent back as a new throw: a stick lying on the floor used to climb away
+        // forever (no gravity while resting), a reflected bullet always did its
+        // far-range damage, and a piercing shot couldn't hit fighters it had passed.
+        resting = false;
+        startPosition = transform.position;
+        piercedFighters = null;
 
         float dir = transform.position.x >= newOwner.transform.position.x ? 1f : -1f;
         float speedX = Mathf.Max(Mathf.Abs(velocity.x), settings.speed * 0.5f) * speedMultiplier;

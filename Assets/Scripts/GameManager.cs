@@ -85,6 +85,9 @@ public class GameManager : MonoBehaviour
 
     public bool IsSinglePlayer => currentMode == GameMode.SinglePlayer;
 
+    // Sudden death is on (both came back at high damage): no healing hearts, like Smash.
+    public bool IsSuddenDeath { get; private set; }
+
     public EnemyDifficulty EnemyAILevel => enemyDifficulty;
 
     private void Awake()
@@ -699,6 +702,7 @@ public class GameManager : MonoBehaviour
         firstFinalKnockoutPlayer = null;
         firstFinalKnockoutTime = 0f;
         winnerLocked = false;
+        IsSuddenDeath = false;
         suddenDeathPlayers.Clear();
     }
 
@@ -731,6 +735,7 @@ public class GameManager : MonoBehaviour
 
             suddenDeathPlayers.Add(firstFinalKnockoutPlayer);
             suddenDeathPlayers.Add(player);
+            IsSuddenDeath = true;
             firstFinalKnockoutPlayer = null;
             ShowSuddenDeathBanner();
         }
@@ -772,6 +777,9 @@ public class GameManager : MonoBehaviour
     {
         while (finalKnockoutRoutine != null)
             yield return null;
+
+        // Left the fight meanwhile (Back to menu): no victory on the next screen.
+        if (player == null || SceneManager.GetActiveScene().name != FightSceneName) yield break;
 
         if (suddenDeathPlayers.Remove(player))
         {

@@ -16,6 +16,8 @@ public class SceneryFade : MonoBehaviour
     private Color[][] baseColors;
     private float alpha = 1f;
     private bool showingSeeThrough;
+    private Bounds lastBounds;
+    private bool hasLastBounds;
 
     private static readonly List<Transform> fighters = new List<Transform>();
     private static float fightersRefreshTime = -999f;
@@ -63,24 +65,32 @@ public class SceneryFade : MonoBehaviour
         }
     }
 
-    private bool HidesAFighter(Camera cam)
+    // Closer than this to the camera, a front prop fills the screen: it goes fully
+    // invisible (a KO zoom or a low recovery used to put the camera right
+    // against a corner block, so the screen was a dark wall).
+    private const float TooCloseDistance = 8f;
+
+    private bool HidesAFighter(Camera cam, out float nearest)
     {
+        nearest = float.MaxValue;
         if (renderers == null || renderers.Length == 0) return false;
 
         Bounds b = new Bounds();
         bool any = false;
         foreach (Renderer r in renderers)
         {
-            if (r == null) continue;
+            if (r == null || !r.enabled) continue;
             if (!any) { b = r.bounds; any = true; }
             else b.Encapsulate(r.bounds);
         }
-        if (!any) return false;
+        // Switched off while fully faded: use where it was last seen.
+        if (any) { lastBounds = b; hasLastBounds = true; }
+        else if (hasLastBounds) b = lastBounds;
+        else return false;
 
         // The prop's outline on screen.
         Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
         Vector2 max = new Vector2(float.MinValue, float.MinValue);
-        float nearest = float.MaxValue;
         for (int i = 0; i < 8; i++)
         {
             Vector3 corner = new Vector3(
@@ -99,6 +109,9 @@ public class SceneryFade : MonoBehaviour
         foreach (Transform f in fighters)
         {
             if (f == null || !f.gameObject.activeInHierarchy) continue;
+            // A KO'd fighter (hidden, waiting to respawn) isn't hidden by the prop.
+            Character fighter = f.GetComponent<Character>();
+            if (fighter != null && fighter.IsDead) continue;
             // Feet, middle and head of the fighter.
             for (int k = 0; k < 3; k++)
             {
@@ -117,8 +130,16 @@ public class SceneryFade : MonoBehaviour
         Camera cam = Camera.main;
         if (cam == null) return;
 
-        float target = HidesAFighter(cam) ? fadedAlpha : 1f;
+        bool hides = HidesAFighter(cam, out float nearest);
+        float target = nearest < TooCloseDistance ? 0f : (hides ? fadedAlpha : 1f);
         alpha = Mathf.MoveTowards(alpha, target, fadeSpeed * Time.unscaledDeltaTime);
+
+        // Fully faded: switch the renderers off too, so nothing is left as a film.
+        bool show = alpha > 0.01f;
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] != null && renderers[i].enabled != show) renderers[i].enabled = show;
+        }
 
         bool wantSeeThrough = alpha < 0.999f;
         if (wantSeeThrough != showingSeeThrough)

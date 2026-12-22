@@ -153,6 +153,9 @@ public class MusicManager : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        // The winner's victory sound belongs to the fight it was played in.
+        if (victorySource != null) victorySource.Stop();
+
         switch (scene.name)
         {
             case "MainMenuScene":
