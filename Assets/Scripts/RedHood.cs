@@ -3,9 +3,9 @@ using UnityEngine;
 // Red Hood fights with Batman's Smash Attack moves (jab combo, tilts, smash
 // attacks, dash attack, aerials) and Persona 5 Joker's four specials from Super
 // Smash Bros. Ultimate, with Red Hood's own gear:
-//   Neutral (Special): Joker's Gun. A pistol shot, right gun then left; press
-//            again for up to three shots. Damage drops with distance (5%, 3%, 1%).
-//            In the air he shoots diagonally down.
+//   Neutral (Special): Joker's Gun, as Red Hood's old pistol combo. One press fires
+//            three quick shots, right gun, left gun, right gun. Damage drops with
+//            distance (4%, 2.5%, 1% a shot). In the air he shoots diagonally down.
 //   Side:    Joker's Eiha. A gas grenade thrown in a low arc. Where it lands a green
 //            cloud hangs and keeps hurting opponents inside it without making them
 //            flinch (11% in all).
@@ -18,7 +18,7 @@ using UnityEngine;
 //            shots are soaked up, and his rage fills faster.
 // Lazarus rage (Joker's Arsène): damage he takes fills a gauge. When it is full he
 // glows green for a while and every special gets stronger, like Joker's with
-// Arsène: three piercing shots per press, a bigger and stronger cloud, an
+// Arsène: stronger shots that fly through fighters, a bigger and stronger cloud, an
 // invincible leap instead of the grapnel, and a guard that counters hits (1.6x,
 // at least 12%) and sends shots back.
 public class RedHood : Character
@@ -34,23 +34,23 @@ public class RedHood : Character
     [SerializeField] private AudioClip shotClip;
     [Tooltip("Optional bullet model. Empty = a small glowing slug.")]
     [SerializeField] private GameObject bulletPrefab;
-    [Tooltip("Most shots per use, one per press.")]
-    [SerializeField] private int gunMaxShots = 3;
+    [Tooltip("Shots fired by one press, alternating right gun and left gun (his old pistol combo).")]
+    [SerializeField] private int gunShotsPerPress = 3;
     [Tooltip("Seconds from the press to the first shot.")]
-    [SerializeField] private float gunFirstShotDelay = 0.12f;
-    [Tooltip("Seconds between shots.")]
-    [SerializeField] private float gunShotInterval = 0.22f;
+    [SerializeField] private float gunFirstShotDelay = 0.1f;
+    [Tooltip("Seconds between shots of the combo (his old pistol combo: 0.1).")]
+    [SerializeField] private float gunShotInterval = 0.1f;
     [Tooltip("Seconds after the last shot before he can act again.")]
     [SerializeField] private float gunEndLag = 0.3f;
     [Tooltip("Angle of shots fired in the air (negative = downward).")]
     [SerializeField] private float gunAirAngle = -35f;
     [SerializeField] private Projectile.Settings gunShot = new Projectile.Settings(
-        damage: 5f, speed: 30f, launchAngle: 0f, gravity: 0f, spinSpeed: 0f,
+        damage: 4f, speed: 30f, launchAngle: 0f, gravity: 0f, spinSpeed: 0f,
         lifetime: 0.4f, hitRadius: 0.2f, explosionRadius: 0f, visualSize: 0.3f,
         knockback: new AttackKnockback(30f, 10f, 20f))
     {
         falloffDistance = new Vector2(3f, 7f),
-        falloffDamage = new Vector2(3f, 1f)
+        falloffDamage = new Vector2(2.5f, 1f)
     };
 
     [Header("Side special: gas grenade (Persona 5 Joker's Eiha)")]
@@ -60,7 +60,7 @@ public class RedHood : Character
     [SerializeField] private float gasCooldown = 1.2f;
     [SerializeField] private Projectile.Settings gasGrenade = new Projectile.Settings(
         damage: 2f, speed: 9f, launchAngle: 20f, gravity: 20f, spinSpeed: 360f,
-        lifetime: 1.2f, hitRadius: 0.25f, explosionRadius: 0.6f, visualSize: 0.3f,
+        lifetime: 1.2f, hitRadius: 0.35f, explosionRadius: 0.6f, visualSize: 0.65f,
         knockback: new AttackKnockback(75f, 20f, 30f))
     {
         fallbackColor = new Color(0.3f, 0.6f, 0.25f),
@@ -109,8 +109,8 @@ public class RedHood : Character
     [Tooltip("Seconds the rage lasts, and seconds each % of damage taken during it takes off.")]
     [SerializeField] private Vector2 rageDuration = new Vector2(12f, 0.1f);
     [SerializeField] private Color rageColor = new Color(0.3f, 1f, 0.35f, 1f);
-    [Tooltip("Rage gun: bullets per shot, seconds between them, and damage scale.")]
-    [SerializeField] private Vector3 rageGun = new Vector3(3f, 0.05f, 1.2f);
+    [Tooltip("Rage gun: damage scale of each shot (the shots also fly through fighters).")]
+    [SerializeField] private float rageGunDamage = 1.25f;
     [Tooltip("Rage gas: cloud radius (m), seconds it lasts, and damage scale (about 15% in all).")]
     [SerializeField] private Vector3 rageGas = new Vector3(1.6f, 1.4f, 1.55f);
     [Tooltip("Rage leap: rise speed (m/s), seconds, and seconds of invincibility.")]
@@ -129,8 +129,6 @@ public class RedHood : Character
     private float endTime = -1f;
     private float nextActionTime;
     private int shotsFired;
-    private int shotsWanted;
-    private int bulletsLeftInShot;
     private float nextGasTime;
     private GrappleLine grapple;
     private bool reeling;
@@ -295,12 +293,6 @@ public class RedHood : Character
         grapple = null;
     }
 
-    protected override void OwnSpecialPressedAgain()
-    {
-        // Another shot, up to the most per use.
-        if (move == HoodMove.Gun && shotsWanted < Mathf.Max(1, gunMaxShots)) shotsWanted++;
-    }
-
     protected override void OnOwnSpecialCancelled()
     {
         CleanUp();
@@ -319,32 +311,19 @@ public class RedHood : Character
     {
         Begin(HoodMove.Gun, SpecialPose.Throw, false, false);
         shotsFired = 0;
-        shotsWanted = 1;
-        bulletsLeftInShot = 0;
         nextActionTime = Time.time + gunFirstShotDelay;
     }
 
+    // One press fires the whole combo: right gun, left gun, right gun.
     private void UpdateGun()
     {
         if (Time.time < nextActionTime) return;
 
-        // The rest of a raging burst.
-        if (bulletsLeftInShot > 0)
+        if (shotsFired < Mathf.Max(1, gunShotsPerPress))
         {
-            FireBullet(shotsFired - 1);
-            bulletsLeftInShot--;
-            nextActionTime = Time.time + (bulletsLeftInShot > 0 ? rageGun.y : gunShotInterval);
-            if (bulletsLeftInShot == 0) endTime = Time.time + gunEndLag;
-            return;
-        }
-
-        if (shotsFired < shotsWanted)
-        {
-            if (shotsFired > 0) ShowOwnSpecialPose(SpecialPose.Throw);
             FireBullet(shotsFired);
             shotsFired++;
-            bulletsLeftInShot = raging ? Mathf.Max(0, Mathf.RoundToInt(rageGun.x) - 1) : 0;
-            nextActionTime = Time.time + (bulletsLeftInShot > 0 ? rageGun.y : gunShotInterval);
+            nextActionTime = Time.time + gunShotInterval;
             endTime = Time.time + gunEndLag;
             return;
         }
@@ -355,7 +334,7 @@ public class RedHood : Character
     private void FireBullet(int shotIndex)
     {
         Transform gun = shotIndex % 2 == 0 ? rightGun : leftGun;
-        Projectile.Settings s = gunShot.CloneWithDamage(raging ? rageGun.z : 1f);
+        Projectile.Settings s = gunShot.CloneWithDamage(raging ? rageGunDamage : 1f);
         if (!IsOnGround) s.launchAngle = gunAirAngle;
         s.pierce = raging;
         Vector3 spawn = GetProjectileSpawnPoint(gun, 0.4f);

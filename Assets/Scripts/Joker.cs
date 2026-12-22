@@ -65,10 +65,10 @@ public class Joker : Character
     [SerializeField] private Vector3 grenadeThrowSpeeds = new Vector3(13f, 8f, 1.5f);
     [Tooltip("Throw angle (degrees above horizontal): x = forward held, y = nothing held, z = down held.")]
     [SerializeField] private Vector3 grenadeThrowAngles = new Vector3(25f, 45f, 0f);
-    [Tooltip("How the dynamite flies and blows up (speed, angle and lifetime are set by the throw and the fuse).")]
+    [Tooltip("How the dynamite flies and blows up (speed, angle and lifetime are set by the throw and the fuse). Visual Size 1.85 = the size of his old thrown dynamite.")]
     [SerializeField] private Projectile.Settings grenade = new Projectile.Settings(
         damage: 9f, speed: 8f, launchAngle: 45f, gravity: 22f, spinSpeed: 540f,
-        lifetime: 2.2f, hitRadius: 0.3f, explosionRadius: 1.5f, visualSize: 0.9f,
+        lifetime: 2.2f, hitRadius: 0.45f, explosionRadius: 1.5f, visualSize: 1.85f,
         knockback: new AttackKnockback(60f, 45f, 70f))
     {
         bounce = 0.45f,
@@ -361,17 +361,6 @@ public class Joker : Character
             ? SpecialVisuals.ModelCopy(model, Hand, grenade.visualSize)
             : SpecialVisuals.Shape(PrimitiveType.Capsule, Hand, Vector3.zero, new Vector3(0.12f, 0.25f, 0.12f),
                 grenade.fallbackColor, false, "Dynamite");
-        if (heldGrenade != null)
-        {
-            // The fuse sparks while he holds it.
-            GameObject spark = SpecialVisuals.Shape(PrimitiveType.Sphere, heldGrenade.transform, Vector3.zero,
-                Vector3.one, new Color(1f, 0.85f, 0.2f), false, "Fuse Spark");
-            spark.transform.position = Hand.position + Vector3.up * 0.25f;
-            spark.transform.localScale = Vector3.one;
-            Vector3 lossy = spark.transform.lossyScale;
-            float k = lossy.x > 0.0001f ? 0.08f / lossy.x : 1f;
-            spark.transform.localScale = Vector3.one * k;
-        }
         if (heldKnife != null) heldKnife.gameObject.SetActive(false);
     }
 
