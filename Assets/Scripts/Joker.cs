@@ -185,6 +185,35 @@ public class Joker : Character
 
     private float Elapsed => Time.time - moveStart;
 
+    // ---- Read by the CPU's AI ----
+
+    // No rocket of his is flying, so a side special starts one.
+    public bool CanStartRocket => activeRocket == null || activeRocket.IsFinished;
+
+    // His own rocket, while he stands steering it (null otherwise).
+    public Projectile SteeredRocket =>
+        move == JokerMove.Rocket && activeRocket != null && !activeRocket.IsFinished && activeRocket.Owner == this
+            ? activeRocket : null;
+
+    // The gift-box bomb he has planted and not set off yet (null when none).
+    public StickyBomb PlantedBomb => c4 != null && !c4.IsDone ? c4 : null;
+
+    public float BombRadius => c4Radius;
+
+    // The up/down stick value that turns his rocket toward a point, the way a
+    // player would steer it (0 when it already points close enough).
+    public float RocketSteerToward(Vector3 point, float deadZoneDegrees)
+    {
+        Projectile r = SteeredRocket;
+        if (r == null || r.Velocity.sqrMagnitude < 0.0001f) return 0f;
+        Vector2 heading = new Vector2(r.Velocity.x, r.Velocity.y);
+        Vector2 toPoint = new Vector2(point.x - r.transform.position.x, point.y - r.transform.position.y);
+        float angle = Vector2.SignedAngle(heading, toPoint);
+        if (Mathf.Abs(angle) <= deadZoneDegrees) return 0f;
+        // UpdateRocket turns by stick * rocketTurnSign: positive degrees turn left (counterclockwise).
+        return Mathf.Sign(angle) * rocketTurnSign;
+    }
+
     // ---- Every frame ----
 
     protected override void UpdateOwnFighter()

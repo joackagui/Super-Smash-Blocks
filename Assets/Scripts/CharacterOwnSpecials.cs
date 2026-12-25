@@ -74,6 +74,20 @@ public partial class Character
     protected bool AttackQueued => queuedAttack == QueuedAttackType.Attack1;
     protected bool IsHurtNow => isHurt || isKnockbackControlLocked || isInHitlag;
 
+    // ---- Read by the CPU's AI ----
+
+    // One of the fighter's own specials is going (Joker's rocket, Red Hood's guard...).
+    public bool IsDoingOwnSpecial => ownSpecialActive;
+
+    public bool IsGrounded => isGrounded;
+
+    // Nothing is going on that would make a Special press wait in the queue: the CPU
+    // only presses Special when the move starts on that very frame.
+    public bool IsFreeForSpecial =>
+        !isDead && !matchEndLocked && !isKnockbackControlLocked && !isAttacking && !isDodging
+        && !isHurt && !isLanding && !isHelpless && !ownSpecialActive && !groundAttackPending
+        && chargingMove == SmashMove.None && !isHangingOnLedge && !isClimbingLedge;
+
     public Bounds BodyBounds
     {
         get

@@ -151,6 +151,10 @@ public class RedHood : Character
     public float RageGauge => gauge;
     public bool IsRaging => raging;
 
+    // Read by the CPU's AI.
+    public bool CanThrowGas => Time.time >= nextGasTime;
+    public bool IsGuarding => move == HoodMove.Guard || move == HoodMove.Counter;
+
     // Character has its own Start, so the guns are looked up on first use.
     private void FindGuns()
     {

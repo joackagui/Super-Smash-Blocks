@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -106,6 +107,49 @@ public class NavMeshEnemyAI : MonoBehaviour
     private float ledgeDecisionTime = -1f;
     private int ledgeChoice;
 
+    [Header("Joker's and Red Hood's side and down specials")]
+    [Tooltip("Seconds between the CPU's looks at its side and down specials.")]
+    [SerializeField] private float ownSpecialCheckInterval = 0.5f;
+    [Tooltip("Chance, at each look, to use a special that fits.")]
+    [SerializeField] private float ownSpecialChance = 0.35f;
+    [Tooltip("Seconds before the CPU uses the same special again: x = Joker's rocket, y = Joker's gift bomb, z = Red Hood's gas grenade.")]
+    [SerializeField] private Vector3 ownSpecialCooldowns = new Vector3(6f, 6f, 3.5f);
+    [Tooltip("Horizontal distance (m) between the bodies for Joker's rocket: x = nearest, y = farthest.")]
+    [SerializeField] private Vector2 rocketRange = new Vector2(4f, 14f);
+    [Tooltip("Rocket steering is left alone while it points within this many degrees of the target.")]
+    [SerializeField] private float rocketSteerDeadZone = 8f;
+    [Tooltip("Joker plants the gift bomb on an opponent this close (m), so it sticks to them.")]
+    [SerializeField] private float bombStickDistance = 1.1f;
+    [Tooltip("...or as a trap on the floor when the opponent is this far (m): x = nearest, y = farthest.")]
+    [SerializeField] private Vector2 bombTrapRange = new Vector2(2.5f, 6f);
+    [Tooltip("Seconds the opponent stays in the gift bomb's blast before the CPU sets it off.")]
+    [SerializeField] private float bombDetonateDelay = 0.2f;
+    [Tooltip("Horizontal distance (m) between the bodies for Red Hood's gas grenade: x = nearest, y = farthest.")]
+    [SerializeField] private Vector2 gasRange = new Vector2(2.3f, 5.5f);
+    [Tooltip("Chance that Red Hood raises his guard when an attack or a shot comes at him.")]
+    [SerializeField] private float guardChance = 0.3f;
+    [Tooltip("An opponent's attack counts as coming at Red Hood within this distance (m).")]
+    [SerializeField] private float guardReach = 2.6f;
+
+    private enum CpuSpecial { None, Rocket, Bomb, Gas, Guard }
+
+    private Joker joker;
+    private RedHood redHood;
+    // The special the CPU itself started and that is still going.
+    private CpuSpecial cpuSpecial = CpuSpecial.None;
+    private float nextOwnSpecialCheckTime;
+    private float nextRocketTime;
+    private float nextBombTime;
+    private float nextGasTime;
+    private float lastDownPressTime = -10f;
+    private float lastJumpPressTime = -10f;
+    private float bombTargetNearSince = -1f;
+    private bool targetWasAttacking;
+    private float guardThreatUntil = -1f;
+    private float nextShotScanTime;
+    private bool shotComing;
+    private readonly HashSet<Projectile> judgedShots = new HashSet<Projectile>();
+
     private EnemyDifficulty currentDifficulty = EnemyDifficulty.Normal;
     private float targetInReachSince = -1f;
     private float nextMashTime;
@@ -114,6 +158,8 @@ public class NavMeshEnemyAI : MonoBehaviour
     {
         agent = GetComponent<NavMeshAgent>();
         character = GetComponent<Character>();
+        joker = character as Joker;
+        redHood = character as RedHood;
         body = GetComponent<Rigidbody>();
         bodyCollider = FindBodyCollider();
         CacheMainPlatformCenter();
@@ -182,6 +228,12 @@ public class NavMeshEnemyAI : MonoBehaviour
                 retreatIntervalMax = 9f;
                 retreatDuration = 0.85f;
                 retreatOffset = 1.1f;
+                ownSpecialCheckInterval = 0.7f;
+                ownSpecialChance = 0.25f;
+                ownSpecialCooldowns = new Vector3(9f, 8f, 5f);
+                rocketSteerDeadZone = 15f;
+                bombDetonateDelay = 0.4f;
+                guardChance = 0.15f;
 
                 if (agent != null)
                 {
@@ -213,6 +265,12 @@ public class NavMeshEnemyAI : MonoBehaviour
                 retreatIntervalMax = 9f;
                 retreatDuration = 0.85f;
                 retreatOffset = 1.1f;
+                ownSpecialCheckInterval = 0.4f;
+                ownSpecialChance = 0.45f;
+                ownSpecialCooldowns = new Vector3(5f, 5f, 3f);
+                rocketSteerDeadZone = 5f;
+                bombDetonateDelay = 0.1f;
+                guardChance = 0.4f;
 
                 if (agent != null)
                 {
@@ -237,6 +295,8 @@ public class NavMeshEnemyAI : MonoBehaviour
         // grab branches return early and used to leave the CPU running.
         character.SetRunHeld(false);
 
+        TrackCpuSpecial();
+
         // Grabbed or dazed after a shield break: mash buttons to get out,
         // faster on Hard, like a player would.
         if (character.IsGrabbed || character.IsDizzy)
@@ -259,6 +319,10 @@ public class NavMeshEnemyAI : MonoBehaviour
             return;
         }
         ledgeDecisionTime = -1f;
+
+        // Steering Joker's rocket, holding Red Hood's guard, or waiting out a
+        // special the CPU started: nothing else until the move is over.
+        if (HandleCpuSpecialInProgress()) return;
 
         UpdateReturnState();
 
@@ -324,6 +388,8 @@ public class NavMeshEnemyAI : MonoBehaviour
             retreatDir = dir;
             nextRetreatTime = Time.time + Random.Range(retreatIntervalMin, retreatIntervalMax);
         }
+
+        BackAwayFromOwnBomb();
 
         if (isStacked && Time.time >= headEscapeUntil)
         {
@@ -403,14 +469,30 @@ public class NavMeshEnemyAI : MonoBehaviour
         if (targetInReach && (reach <= closeEnoughToStop || heartTarget != null))
             moveX = 0f;
 
-        character.SetRunHeld(!retreating && !escapingHead && Mathf.Abs(deltaX) > runDistance);
-        character.Move(new Vector2(moveX, 0f));
+        // Joker's and Red Hood's side and down specials. The stick direction goes
+        // in the frame's one Move call, so the special reads it.
+        Vector2 stick = new Vector2(moveX, 0f);
+        bool pressSpecial = !escapingHead && !returningToPlatform && target != null
+            && TryPlanOwnSpecial(retreating, heartTarget != null, ref stick);
+
+        character.SetRunHeld(!pressSpecial && !retreating && !escapingHead && Mathf.Abs(deltaX) > runDistance);
+        character.Move(stick);
+
+        if (pressSpecial)
+        {
+            character.Attack2();
+            // A normal attack doesn't follow straight away (it would wait in the queue).
+            nextAttackTime = Mathf.Max(nextAttackTime, Time.time + attackCooldown * 0.5f);
+            return;
+        }
+
         if (dropThrough) character.DropThroughPlatform();
 
         if (!retreating && !escapingHead && ShouldJumpTowardsTarget(currentTargetPosition, targetFeetY - myFeetY, returningToPlatform) && Time.time >= nextJumpTime)
         {
             character.Jump();
             nextJumpTime = Time.time + jumpCooldown;
+            lastJumpPressTime = Time.time;
         }
 
         // Attack the player whenever they are within reach, even while going for a heart.
@@ -451,8 +533,22 @@ public class NavMeshEnemyAI : MonoBehaviour
         Character playerCharacter = player.GetComponent<Character>();
         if (playerCharacter != null && playerCharacter.IsDead) return;
 
-        // Nothing solid in the way.
-        Vector3 toThem = them - me;
+        if (!HasClearThrowLine(player)) return;
+
+        if (Random.value >= rangedAttackChance) return;
+
+        // Like a player: stop, then Attack 2 standing still throws or shoots.
+        character.Move(Vector2.zero);
+        character.RangedAttack(dx >= 0f ? 1 : -1);
+    }
+
+    // Nothing solid between the CPU and the player for a throw or a shot
+    // (floating platforms don't count: things fly through them).
+    private bool HasClearThrowLine(Transform player)
+    {
+        Vector3 me = GetBodyCenter(transform);
+        Vector3 toThem = GetBodyCenter(player) - me;
+        if (toThem.sqrMagnitude < 0.0001f) return true;
         RaycastHit[] hits = Physics.RaycastAll(me, toThem.normalized, toThem.magnitude, Physics.AllLayers, QueryTriggerInteraction.Ignore);
         foreach (RaycastHit hit in hits)
         {
@@ -460,14 +556,243 @@ public class NavMeshEnemyAI : MonoBehaviour
             if (t == transform || t.IsChildOf(transform)) continue;
             if (t == player || t.IsChildOf(player)) continue;
             if (hit.collider.CompareTag("Platform")) continue;
-            return;
+            return false;
+        }
+        return true;
+    }
+
+    // ---- Joker's and Red Hood's side and down specials ----
+
+    // Forgets the special the CPU started once it is over (it ended, or a hit cut
+    // it short) and holds Special only while Red Hood's guard should stay up.
+    private void TrackCpuSpecial()
+    {
+        if (cpuSpecial != CpuSpecial.None && !character.IsDoingOwnSpecial)
+            cpuSpecial = CpuSpecial.None;
+
+        character.SetSpecialHeld(cpuSpecial == CpuSpecial.Guard && Time.time < guardThreatUntil);
+    }
+
+    // While a special the CPU started is going. Returns true when the frame is spent on it.
+    private bool HandleCpuSpecialInProgress()
+    {
+        if (cpuSpecial == CpuSpecial.None) return false;
+
+        float steer = 0f;
+        if (cpuSpecial == CpuSpecial.Rocket && joker != null && target != null)
+        {
+            Projectile rocket = joker.SteeredRocket;
+            if (rocket != null)
+            {
+                Vector3 aim = GetBodyCenter(target);
+                steer = joker.RocketSteerToward(aim, rocketSteerDeadZone);
+
+                // Special again blows the rocket up: when it flew off past the
+                // opponent, or (Hard) when the opponent runs at Joker, who stands
+                // still while he steers.
+                Vector3 toAim = aim - rocket.transform.position;
+                toAim.z = 0f;
+                Vector3 heading = rocket.Velocity;
+                heading.z = 0f;
+                bool flewOff = toAim.magnitude > 5f && Vector3.Dot(heading, toAim) < 0f;
+                bool rushedIn = currentDifficulty == EnemyDifficulty.Hard
+                    && Mathf.Abs(GetBodyCenter(target).x - GetBodyCenter(transform).x) < 2f;
+                if (flewOff || rushedIn) character.Attack2();
+            }
+        }
+        else if (cpuSpecial == CpuSpecial.Guard)
+        {
+            // Keeps the guard up while the attack or shot is still coming (it drops by itself after 1 s).
+            Character targetCharacter = target != null ? target.GetComponent<Character>() : null;
+            bool freshShot;
+            if (AttackComingAt(targetCharacter) || ScanForIncomingShot(out freshShot))
+                guardThreatUntil = Mathf.Max(guardThreatUntil, Time.time + 0.15f);
+            character.SetSpecialHeld(Time.time < guardThreatUntil);
         }
 
-        if (Random.value >= rangedAttackChance) return;
+        // Down pressed again within a moment asks to drop through a floating platform.
+        if (steer < -0.5f) lastDownPressTime = Time.time;
+        character.Move(new Vector2(0f, steer));
+        return true;
+    }
 
-        // Like a player: stop, then Attack 2 standing still throws or shoots.
-        character.Move(Vector2.zero);
-        character.RangedAttack(dx >= 0f ? 1 : -1);
+    // Decides whether to press Special this frame for a side or down special, and
+    // sets the stick for it. Only Joker and Red Hood have these on the CPU.
+    private bool TryPlanOwnSpecial(bool retreating, bool goingForHeart, ref Vector2 stick)
+    {
+        if (joker == null && redHood == null) return false;
+
+        Character targetCharacter = target.GetComponent<Character>();
+        bool targetAttacking = targetCharacter != null && targetCharacter.IsAttackAnimationActive();
+        bool attackStarted = targetAttacking && !targetWasAttacking;
+        targetWasAttacking = targetAttacking;
+        bool freshShot;
+        ScanForIncomingShot(out freshShot);
+
+        // Only when the special starts on this very frame: a press while busy waits
+        // in the queue and fires later with whatever the stick says then. Never
+        // right after a jump press either (Jump + Special is the up special).
+        if (!character.IsFreeForSpecial || !character.CanAcceptActions || !character.IsGrounded) return false;
+        if (Time.time < lastJumpPressTime + 0.2f) return false;
+        if (targetCharacter != null && targetCharacter.IsDead) return false;
+        // A second Down press soon after the last one would drop through a floating platform.
+        bool downFree = Time.time >= lastDownPressTime + 0.5f;
+
+        Vector3 me = GetBodyCenter(transform);
+        Vector3 them = GetBodyCenter(target);
+        float dx = them.x - me.x;
+        float gap = Mathf.Abs(dx);
+        float dy = them.y - me.y;
+        int toward = dx >= 0f ? 1 : -1;
+
+        // Red Hood's guard (or his raging counter) against an attack or a shot coming at him.
+        if (redHood != null && downFree && ((attackStarted && AttackComingAt(targetCharacter)) || freshShot)
+            && Random.value < guardChance)
+        {
+            character.FaceTowards(them.x);
+            guardThreatUntil = Time.time + 0.35f;
+            return PressSpecial(CpuSpecial.Guard, new Vector2(0f, -1f), ref stick);
+        }
+
+        // Joker sets off his gift bomb once the opponent is in its blast and he is not.
+        if (joker != null && downFree && ShouldDetonateBomb(targetCharacter))
+            return PressSpecial(CpuSpecial.Bomb, new Vector2(0f, -1f), ref stick);
+
+        if (retreating || goingForHeart) return false;
+        if (Time.time < nextOwnSpecialCheckTime) return false;
+        nextOwnSpecialCheckTime = Time.time + ownSpecialCheckInterval;
+        if (Random.value >= ownSpecialChance) return false;
+
+        if (joker != null)
+        {
+            // The rocket steers, so the opponent may be higher, lower or off stage.
+            // Not from a floating platform: steering down would read as Down taps.
+            bool rocketFits = Time.time >= nextRocketTime && joker.CanStartRocket
+                && gap >= rocketRange.x && gap <= rocketRange.y && !character.IsStandingOnFloatingPlatform;
+
+            // The bomb sticks to an opponent right in front, or waits on the floor as a trap.
+            bool bombFits = Time.time >= nextBombTime && downFree && joker.PlantedBomb == null
+                && Mathf.Abs(dy) <= attackHeightRange
+                && (gap <= bombStickDistance || (gap >= bombTrapRange.x && gap <= bombTrapRange.y));
+
+            if (bombFits && (!rocketFits || Random.value < 0.4f))
+            {
+                nextBombTime = Time.time + ownSpecialCooldowns.y;
+                character.FaceTowards(them.x);
+                return PressSpecial(CpuSpecial.Bomb, new Vector2(0f, -1f), ref stick);
+            }
+            if (rocketFits)
+            {
+                nextRocketTime = Time.time + ownSpecialCooldowns.x;
+                return PressSpecial(CpuSpecial.Rocket, new Vector2(toward, 0f), ref stick);
+            }
+        }
+
+        if (redHood != null)
+        {
+            // The gas grenade flies in a low arc: mid range, about level, nothing in the way.
+            if (Time.time >= nextGasTime && redHood.CanThrowGas
+                && gap >= gasRange.x && gap <= gasRange.y && Mathf.Abs(dy) <= rangedHeightRange
+                && HasClearThrowLine(target))
+            {
+                nextGasTime = Time.time + ownSpecialCooldowns.z;
+                return PressSpecial(CpuSpecial.Gas, new Vector2(toward, 0f), ref stick);
+            }
+        }
+
+        return false;
+    }
+
+    private bool PressSpecial(CpuSpecial kind, Vector2 direction, ref Vector2 stick)
+    {
+        stick = direction;
+        cpuSpecial = kind;
+        if (direction.y < -0.5f) lastDownPressTime = Time.time;
+        return true;
+    }
+
+    // An opponent's attack that would reach the CPU: close, about level, and facing it.
+    private bool AttackComingAt(Character from)
+    {
+        if (from == null || from.IsDead || !from.IsAttackAnimationActive()) return false;
+        Vector3 me = GetBodyCenter(transform);
+        Vector3 them = GetBodyCenter(from.transform);
+        float dx = me.x - them.x;
+        if (Mathf.Abs(dx) > guardReach || Mathf.Abs(me.y - them.y) > attackHeightRange) return false;
+        return from.FacingDirection == (dx >= 0f ? 1 : -1) || Mathf.Abs(dx) < 0.6f;
+    }
+
+    // True while someone else's shot or thrown thing is about to reach the CPU.
+    // fresh = one of them was seen for the first time on this look.
+    private bool ScanForIncomingShot(out bool fresh)
+    {
+        fresh = false;
+        if (Time.time < nextShotScanTime) return shotComing;
+        nextShotScanTime = Time.time + 0.08f;
+        shotComing = false;
+        judgedShots.RemoveWhere(s => s == null || s.IsFinished);
+
+        Vector3 me = GetBodyCenter(transform);
+        Projectile[] shots = FindObjectsByType<Projectile>(FindObjectsInactive.Exclude);
+        foreach (Projectile p in shots)
+        {
+            if (p == null || p.IsFinished || p.Owner == character) continue;
+            Vector3 v = p.Velocity;
+            v.z = 0f;
+            Vector3 to = me - p.transform.position;
+            to.z = 0f;
+            float speed = v.magnitude;
+            float dist = to.magnitude;
+            if (speed < 1f || dist > 4f) continue;
+            // Heading at the CPU and arriving soon.
+            if (Vector3.Dot(v / speed, to / Mathf.Max(0.001f, dist)) < 0.8f) continue;
+            if (dist / speed > 0.45f) continue;
+            shotComing = true;
+            if (judgedShots.Add(p)) fresh = true;
+        }
+        return shotComing;
+    }
+
+    // Joker's gift bomb: the opponent has been in the blast for a moment and Joker is clear of it.
+    private bool ShouldDetonateBomb(Character targetCharacter)
+    {
+        StickyBomb bomb = joker.PlantedBomb;
+        if (bomb == null || targetCharacter == null)
+        {
+            bombTargetNearSince = -1f;
+            return false;
+        }
+
+        Vector3 point = bomb.transform.position;
+        float r = joker.BombRadius;
+        bool targetIn = targetCharacter.BodyBounds.SqrDistance(point) <= (r * 0.85f) * (r * 0.85f);
+        bool meClear = character.BodyBounds.SqrDistance(point) > (r + 0.3f) * (r + 0.3f);
+        if (!targetIn || !meClear)
+        {
+            bombTargetNearSince = -1f;
+            return false;
+        }
+
+        if (bombTargetNearSince < 0f) bombTargetNearSince = Time.time;
+        return Time.time >= bombTargetNearSince + bombDetonateDelay;
+    }
+
+    // With the gift bomb stuck to the opponent, Joker backs off out of its blast
+    // instead of chasing them into it, so he can set it off.
+    private void BackAwayFromOwnBomb()
+    {
+        if (joker == null || target == null || Time.time < retreatUntil) return;
+        StickyBomb bomb = joker.PlantedBomb;
+        if (bomb == null || bomb.StuckTo == null || bomb.StuckTo.transform != target) return;
+
+        Vector3 point = bomb.transform.position;
+        float r = joker.BombRadius + 0.6f;
+        if (character.BodyBounds.SqrDistance(point) > r * r) return;
+
+        float dir = Mathf.Sign(GetBodyCenter(transform).x - point.x);
+        if (dir == 0f) dir = Random.value < 0.5f ? -1f : 1f;
+        retreatDir = dir;
+        retreatUntil = Time.time + 0.5f;
     }
 
     // Reach is measured between the two bodies' centers, because the character
